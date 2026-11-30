@@ -266,3 +266,9 @@ build/
 
 # User-supplied identity image: local diagnostics only, never a public fixture.
 /QR thật.jpg
+
+
+# Local-only: secrets, QA evidence, third-party clones.
+/pass_sign.txt
+/artifacts/
+/esp32-server/
