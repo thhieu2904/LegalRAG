@@ -1,0 +1,42 @@
+Menu nhanh
+
+🔢 BẤM SỐ TRỰC TUYẾN
+Hiện
+
+Mở trang web
+http://batso.vnptsoctrang.vn/motcualpu/go?check=_kiemtra
+
+☑ KẾT QUẢ BẤM SỐ TT
+Hiện
+
+Mở trang web
+http://batso.vnptsoctrang.vn/motcualpu/go?check=_ketqua
+
+⏰ ĐẶT LỊCH HẸN GIỜ
+Hiện
+
+Kích hoạt Zalo Chatbot
+
+Đặt lịch hẹn giờ (id: 5cf07aef46aaaff4f6bb)
+
+😀 ĐÁNH GIÁ PHỤC VỤ
+Hiện
+
+Mở trang web
+https://hcc-longphu-vote.vercel.app/
+
+📩PHẢN ÁNH KIẾN NGHỊ
+Hiện
+
+Kích hoạt Zalo Chatbot
+
+Phản ánh kiến nghị (id: 943ada25e6600f3e5671)
+
+🔍 HỎI ĐÁP THỦ TỤC
+Hiện
+
+Kích hoạt Zalo Chatbot
+
+Hỏi đáp (id: edc9c8d6f4931dcd4482)
+
+Ch
