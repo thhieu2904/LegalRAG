@@ -1,0 +1,7 @@
+bin/
+obj/
+artifacts/
+.packages/
+.cli-home/
+.nuget-http/
+!app.manifest

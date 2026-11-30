@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ad1831" />
+    <meta name="description" content="Tiện ích HCC — Trung tâm Phục vụ hành chính công xã Long Phú. Tìm nhanh 20 thủ tục thường gặp và mở trực tiếp thông tin trên Cổng Dịch vụ công." />
+    <title>Tiện ích HCC | Trung tâm Phục vụ hành chính công xã Long Phú</title>
+    <link rel="icon" type="image/jpeg" href="./assets/logo-hcc.jpg" />
+    <link rel="preload" href="./assets/fonts/BeVietnamPro-Regular.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="./assets/fonts/BeVietnamPro-SemiBold.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="stylesheet" href="./styles.css" />
+    <script>
+      if (new URLSearchParams(location.search).get('desktop') === '1') {
+        document.documentElement.dataset.desktop = 'true';
+      }
+    </script>
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#search">Đến tìm kiếm và danh mục</a>
+    <header class="site-header">
+      <div class="header-inner container">
+        <a class="brand" href="./" aria-label="Tiện ích HCC — Trang chủ">
+          <img class="brand-logo" src="./assets/logo-hcc.jpg" alt="Logo Trung tâm Phục vụ hành chính công xã Long Phú" width="76" height="76" />
+          <span class="brand-name">
+            <span>Trung tâm Phục vụ hành chính công</span>
+            <strong>Xã Long Phú</strong>
+          </span>
+        </a>
+        <div class="header-label"><span class="header-symbol" data-icon="grid" aria-hidden="true"></span><span>Tiện ích HCC<small>Tra cứu thủ tục hành chính</small></span></div>
+      </div>
+    </header>
+
+    <main class="container" id="main">
+      <section class="intro" aria-labelledby="page-title">
+        <div class="intro-copy">
+          <p class="eyebrow">Tiện ích HCC · Xã Long Phú</p>
+          <h1 id="page-title">Thủ tục <span>thường gặp</span></h1>
+          <p class="intro-description">Tìm thủ tục bạn cần. Xem thông tin từ Cổng Dịch vụ công Quốc gia.</p>
+        </div>
+      </section>
+
+      <div class="workspace">
+        <section class="search-panel" aria-labelledby="search-heading">
+          <h2 id="search-heading" class="visually-hidden">Tìm kiếm thủ tục</h2>
+          <form class="search-form" role="search" id="search-form">
+            <label class="visually-hidden" for="search">Tìm thủ tục thường gặp</label>
+            <span class="search-icon" data-icon="search" aria-hidden="true"></span>
+            <input id="search" name="q" type="search" placeholder="Tìm tên thủ tục…" autocomplete="off" aria-controls="catalog" />
+            <button class="clear-search" type="button" id="clear-search" aria-label="Xóa nội dung tìm kiếm" hidden><span data-icon="close" aria-hidden="true"></span></button>
+            <button class="search-submit" type="submit">Tìm kiếm<span data-icon="arrow-right" aria-hidden="true"></span></button>
+          </form>
+          <p class="search-hint">Tìm theo tên thủ tục, có dấu hoặc không dấu.</p>
+        </section>
+
+        <aside class="category-panel" aria-labelledby="category-heading">
+          <h2 class="category-heading" id="category-heading">Nhóm thủ tục</h2>
+          <div class="filters" role="group" aria-label="Lọc danh mục theo nhóm" id="filters"></div>
+          <div class="source-note"><span data-icon="file-text" aria-hidden="true"></span><p>Thông tin chính thức<small>Cổng Dịch vụ công Quốc&nbsp;gia</small></p></div>
+        </aside>
+
+        <div class="content-panel">
+          <div class="catalog-topline">
+            <h2 id="procedures-heading">Tất cả thủ tục</h2>
+            <p class="result-count" id="result-count" role="status" aria-live="polite" aria-atomic="true">Đang tải danh mục…</p>
+          </div>
+          <div id="catalog" class="catalog" aria-busy="true"></div>
+          <section class="empty-state" id="empty-state" aria-labelledby="empty-heading" hidden>
+            <span class="empty-icon" data-icon="search" aria-hidden="true"></span>
+            <h2 id="empty-heading">Không tìm thấy mục phù hợp</h2>
+            <p>Thử từ khóa khác hoặc xem lại tất cả danh mục.</p>
+            <button type="button" class="reset-button" id="reset-search">Xem tất cả danh mục<span data-icon="arrow-right" aria-hidden="true"></span></button>
+          </section>
+          <p class="load-error" id="load-error" role="alert" hidden>Không thể tải danh mục lúc này. Vui lòng tải lại trang hoặc liên hệ Trung tâm qua số <a href="tel:02993856623">02993856623</a>.</p>
+          <noscript><p class="load-error">Vui lòng bật JavaScript để tìm kiếm và hiển thị danh mục. Liên hệ Trung tâm: <a href="tel:02993856623">02993856623</a>.</p></noscript>
+          <p class="catalog-note"><span data-icon="arrow-up-right" aria-hidden="true"></span>Chọn thủ tục để mở thông tin trong tab mới.</p>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner container">
+        <p><strong>Trung tâm Phục vụ hành chính công xã Long Phú</strong><span>Đồng hành cùng người dân và doanh nghiệp</span></p>
+        <span class="footer-note"><span class="footer-mark" aria-hidden="true"></span>Tiện ích HCC</span>
+      </div>
+    </footer>
+  </body>
+</html>

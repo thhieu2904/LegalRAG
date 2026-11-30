@@ -1,0 +1,6 @@
+dist/
+.vercel/
+.env*
+.openai/*
+!.openai/hosting.json
+*.log

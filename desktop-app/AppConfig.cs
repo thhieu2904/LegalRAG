@@ -1,0 +1,73 @@
+using System.Text.Json;
+
+namespace HccLongPhu;
+
+internal sealed record AppConfig(string PortalUrl, string PublicServicesUrl, string ChatUrl,
+    string ChatHealthUrl, string DossierLookupUrl)
+{
+    public static AppConfig Load(string path)
+    {
+        var config = JsonSerializer.Deserialize<AppConfig>(File.ReadAllText(path))
+            ?? throw new InvalidDataException("Thiếu cấu hình ứng dụng.");
+        foreach (var url in new[] { config.PortalUrl, config.PublicServicesUrl, config.DossierLookupUrl })
+        {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != "https" ||
+                uri.IsLoopback || !string.IsNullOrEmpty(uri.UserInfo))
+                throw new InvalidDataException("Địa chỉ chức năng công khai không hợp lệ.");
+        }
+        foreach (var url in new[] { config.ChatUrl, config.ChatHealthUrl })
+        {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || !uri.IsLoopback ||
+                (uri.Scheme != "http" && uri.Scheme != "https") || !string.IsNullOrEmpty(uri.UserInfo))
+                throw new InvalidDataException("Địa chỉ Chat AI nội bộ không hợp lệ.");
+        }
+        return config;
+    }
+
+    public string DesktopChatUrl => ChatUrl + (ChatUrl.Contains('?') ? "&" : "?") + "desktop=1";
+    public Uri ChatOrigin => new(ChatUrl);
+}
+
+internal sealed record LaunchOptions(string ConfigPath, string DataDirectory, bool Qa, int? DebugPort, System.Drawing.Size? QaWindowSize, string? ServerCaptureDirectory, string? SuiteDirectory)
+{
+    public static LaunchOptions Parse(string[] args)
+    {
+        var config = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
+        var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "HccLongPhu", "BrowserData");
+        var qa = args.Contains("--qa");
+        int? debugPort = null;
+        System.Drawing.Size? qaSize = null;
+        string? serverCaptureDirectory = null;
+        string? suiteDirectory = null;
+        for (var i = 0; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--qa": break;
+                case "--config" when i + 1 < args.Length: config = Path.GetFullPath(args[++i]); break;
+                case "--data-dir" when i + 1 < args.Length: data = Path.GetFullPath(args[++i]); break;
+                case "--qa-debug-port" when qa && i + 1 < args.Length:
+                    debugPort = int.Parse(args[++i]);
+                    if (debugPort < 1024 || debugPort > 65535) throw new ArgumentException();
+                    break;
+                case "--qa-size" when qa && i + 2 < args.Length:
+                    var width = int.Parse(args[++i]);
+                    var height = int.Parse(args[++i]);
+                    if (width < 900 || height < 640) throw new ArgumentException();
+                    qaSize = new System.Drawing.Size(width, height);
+                    break;
+                case "--qa-server-capture" when qa && i + 1 < args.Length:
+                    serverCaptureDirectory = Path.GetFullPath(args[++i]);
+                    break;
+                case "--qa-suite" when qa && i + 1 < args.Length:
+                    suiteDirectory = Path.GetFullPath(args[++i]);
+                    break;
+                default: throw new ArgumentException("Tham số mở ứng dụng không hợp lệ.");
+            }
+        }
+        if (qa && !args.Contains("--data-dir"))
+            throw new ArgumentException("Phiên QA cần thư mục dữ liệu riêng.");
+        return new(config, data, qa, debugPort, qaSize, serverCaptureDirectory, suiteDirectory);
+    }
+}

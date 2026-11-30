@@ -1,0 +1,25 @@
+using HccLongPhu;
+
+var config = new AppConfig("https://tien-ich-hcc-long-phu.vercel.app/?desktop=1",
+    "https://dichvucong.gov.vn/", "http://localhost:3006/chat", "http://localhost:18002/health",
+    "https://dichvucong.gov.vn/tra-cuu-ho-so");
+var checks = 0;
+void Check(bool condition, string name)
+{
+    if (!condition) throw new InvalidOperationException(name);
+    checks++;
+    Console.WriteLine($"PASS {name}");
+}
+var procedure = "https://dichvucong.gov.vn/tim-kiem-thu-tuc-hanh-chinh?formalityId=019d2bfd-8e22-77ef-819f-e49460350904&formalityCaseId=original";
+Check(NavigationPolicy.IsProcedure(procedure, config.PortalUrl, config), "Portal procedure is routed in app");
+Check(!NavigationPolicy.IsProcedure(procedure, "https://example.org/", config), "Unknown opener cannot impersonate portal");
+Check(!NavigationPolicy.IsProcedure("https://dichvucong.gov.vn/login", config.PortalUrl, config), "Login popup keeps its own opener");
+Check(!NavigationPolicy.IsProcedure("https://dangnhap.dichvucong.gov.vn/auth?formalityId=x", config.PortalUrl, config), "SSO is never a procedure");
+foreach (var uri in new[] { "file:///C:/Windows/win.ini", "ms-settings:camera", "javascript:alert(1)",
+    "http://localhost:3006/chat", "http://localhost:8002/health", "https://127.0.0.1/", "https://192.168.1.1/", "https://intranet/" })
+    Check(!NavigationPolicy.CanNavigate(uri, false, config), "Public denies " + uri.Split(':')[0] + " / private target");
+Check(NavigationPolicy.CanNavigate("http://localhost:3006/forms/example/form.docx", true, config), "Chat to form stays internal");
+Check(!NavigationPolicy.CanNavigate("http://localhost:8002/health", true, config), "Internal origin does not trust other local ports");
+Check(NavigationPolicy.CanNavigate("https://dangnhap.dichvucong.gov.vn/", false, config), "HTTPS SSO navigation supported");
+Check(config.DesktopChatUrl.EndsWith("/chat?desktop=1"), "Desktop opt-in URL");
+Console.WriteLine($"{checks} policy checks passed (source tests, not SSO/device proof).");
