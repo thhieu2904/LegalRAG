@@ -46,6 +46,16 @@
   /* Position fixed is handled in ChatInput.module.css */
 }
 
+:global([data-desktop='true']) .chatPage {
+  max-width: 1240px;
+  padding: 0;
+  background: #f6f7fa;
+}
+
+:global([data-desktop='true']) .chatPage::before {
+  display: none;
+}
+
 /* Desktop: Container with max width */
 @media (min-width: 768px) {
   .chatPage {

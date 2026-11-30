@@ -13,6 +13,7 @@ import type { HeaderProps } from './Header.types';
 
 export const Header = ({ variant = 'chat' }: HeaderProps) => {
   const { toggleSidebar } = useUIStore();
+  const OrganizationTitle = variant === 'chat' ? 'p' : 'h1';
 
   return (
     <header className={`${styles.header} ${variant === 'chat' ? styles.publicHeader : ''}`}>
@@ -36,7 +37,9 @@ export const Header = ({ variant = 'chat' }: HeaderProps) => {
 
         {/* Title Section (Center) */}
         <div className={styles.titleSection}>
-          <h1 className={styles.organizationName}>TRUNG TÂM PHỤC VỤ HÀNH CHÍNH CÔNG XÃ LONG PHÚ</h1>
+          <OrganizationTitle className={styles.organizationName}>
+            TRUNG TÂM PHỤC VỤ HÀNH CHÍNH CÔNG XÃ LONG PHÚ
+          </OrganizationTitle>
         </div>
 
         {/* Assistant Info Section (Right) */}

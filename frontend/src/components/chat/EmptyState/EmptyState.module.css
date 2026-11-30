@@ -92,6 +92,42 @@
   line-height: 1.5;
 }
 
+:global([data-desktop='true']) .emptyState {
+  padding: 24px 20px;
+  min-height: clamp(300px, 48vh, 480px);
+}
+
+:global([data-desktop='true']) .content {
+  max-width: 800px;
+  gap: 22px;
+}
+
+:global([data-desktop='true']) .hero {
+  padding: 24px;
+  border-radius: 18px;
+}
+
+:global([data-desktop='true']) .iconWrapper {
+  flex-shrink: 0;
+}
+
+:global([data-desktop='true']) .description {
+  font-size: 16px;
+}
+
+:global([data-desktop='true']) .quickTip {
+  padding: 18px;
+}
+
+:global([data-desktop='true']) .quickTipTitle {
+  font-size: 14px;
+}
+
+:global([data-desktop='true']) .quickTipDescription {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
 /* Tablet responsive */
 @media (max-width: 768px) {
   .emptyState {

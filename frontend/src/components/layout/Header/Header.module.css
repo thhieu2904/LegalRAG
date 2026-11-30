@@ -14,7 +14,7 @@
 
 /* Public workspace header keeps all four tabs in the same sticky region. */
 .publicHeader .container {
-  max-width: 1440px;
+  max-width: 1360px;
   margin: 0 auto;
   padding: 1rem 2rem;
   gap: 1.25rem;
@@ -25,27 +25,49 @@
 }
 
 .publicHeader .logo {
-  width: 52px;
-  height: 52px;
+  width: 54px;
+  height: 54px;
 }
 
 .publicHeader .titleSection {
   width: auto;
   flex: 1;
+  flex-shrink: 1;
   min-width: 0;
   text-align: left;
 }
 
 .publicHeader .organizationName {
-  max-width: 660px;
+  max-width: 700px;
   color: #9e342f;
-  font-size: 1.0625rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0.1px;
   line-height: 1.5;
 }
 
 .publicHeader .assistantSection {
   width: auto;
   padding-right: 0;
+}
+
+.publicHeader .assistantText {
+  max-width: 295px;
+  padding-left: 1.5rem;
+  border-left: 1px solid #e1e8ef;
+}
+
+.publicHeader .assistantName {
+  color: #195c80;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.publicHeader .assistantDescription {
+  color: #60748a;
+  font-size: 0.8125rem;
+  line-height: 1.6;
 }
 
 .container {
@@ -420,7 +442,7 @@
   }
 
   .publicHeader .organizationName {
-    font-size: 0.8125rem;
-    line-height: 1.4;
+    font-size: 0.875rem;
+    line-height: 1.5;
   }
 }

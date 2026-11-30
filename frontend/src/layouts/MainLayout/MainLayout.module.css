@@ -15,3 +15,15 @@
   background-color: var(--background-color);
   min-width: 0;
 }
+
+.desktopLayout {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.desktopLayout .content {
+  min-height: 0;
+  overflow: auto;
+  background-color: #f6f7fa;
+}

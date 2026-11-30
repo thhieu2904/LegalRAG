@@ -215,6 +215,35 @@
   font-weight: var(--font-weight-medium);
 }
 
+:global([data-desktop='true']) .chatInput {
+  border-top: 0;
+  background: transparent;
+  padding: 16px 28px 24px;
+}
+
+:global([data-desktop='true']) .form {
+  max-width: 1040px;
+}
+
+:global([data-desktop='true']) .inputArea {
+  background: white;
+  border-width: 1px;
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 6px 28px rgb(30 40 70 / 5%);
+}
+
+:global([data-desktop='true']) .inputArea:focus-within {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgb(2 132 199 / 8%);
+}
+
+:global([data-desktop='true']) .sendButton {
+  border-radius: 12px;
+  width: 44px;
+  height: 44px;
+}
+
 /* Mobile responsive */
 @media (max-width: 768px) {
   .chatInput {

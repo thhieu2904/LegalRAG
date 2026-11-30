@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiểm tra webcam Ace 5 Pro</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;background:#eef3fa;color:#152844;font:16px system-ui,sans-serif}main{max-width:1500px;margin:auto;padding:24px}h1{font-size:28px;margin:0 0 8px}p{line-height:1.5}section{background:white;border-radius:18px;padding:24px;box-shadow:0 4px 22px #17366012}.layout{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:20px}.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center}button,select{font:inherit;padding:10px 14px;border:1px solid #b9c8dd;border-radius:8px}button{background:#164f97;color:white;cursor:pointer}button:disabled{opacity:.5;cursor:default}#stop{background:#556478}video{width:100%;aspect-ratio:16/9;background:#111;border-radius:10px;margin-top:16px}#stats{font-weight:600;color:#164f97;min-height:25px}#qr{display:block;width:min(100%,580px);image-rendering:pixelated;margin:auto}pre{white-space:pre-wrap;word-break:break-word;padding:16px;background:#f1f5fb;border-radius:10px;min-height:65px}a{color:#164f97}@media(max-width:850px){.layout{grid-template-columns:1fr}}
+</style>
+<main>
+<h1>Kiểm tra webcam Ace 5 Pro</h1>
+<p>Chọn <strong>DroidCam Video</strong> khi dùng DroidCam, hoặc <strong>OBS Virtual Camera</strong> khi dùng OBS. Mở ứng dụng webcam trên laptop và điện thoại trước khi mở camera.</p>
+<div class="controls"><label for="camera">Nguồn camera</label><select id="camera" aria-label="Nguồn camera"></select><label for="resolution">Độ phân giải</label><select id="resolution"><option value="1280x720">1280×720</option><option value="1920x1080">1920×1080</option><option value="640x480">640×480</option></select><button id="list">Liệt kê lại</button><button id="start">Mở camera</button><button id="stop" disabled>Đóng camera</button></div>
+<div class="layout">
+<section><h2>Hình ảnh từ điện thoại</h2><div id="stats" role="status">Chưa mở camera</div><video id="video" autoplay playsinline muted></video><p>Giữ mã QR rõ nét trong hình, tránh lóa sáng.</p><button id="scan" disabled>Chụp và đọc QR thử</button><pre id="result" role="status">Chưa chụp ảnh. Chỉ gửi ảnh khi bấm nút, tới backend dev trên máy này.</pre></section>
+<section><h2>Mã QR thử · dữ liệu giả</h2><img id="qr" src="/ace5-demo-qr.png" alt="QR kiểm thử từ dữ liệu giả NGUOI DEMO"><p><strong>NGUOI DEMO</strong> · 01/01/1990 · địa chỉ giả. Đây là mã để kiểm tra giải mã QR, không phải căn cước thật.</p></section>
+</div><p><a href="/forms/demo/Gi%E1%BA%A5y%20%C4%91%C4%83ng%20k%C3%BD%20khai%20sinh.docx">Quay lại trang điền biểu mẫu</a></p>
+</main>
+<script>
+const camera=document.getElementById('camera'), video=document.getElementById('video'), stats=document.getElementById('stats'), result=document.getElementById('result');
+let stream=null;
+async function listCameras(){
+ try{const devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');const old=camera.value;camera.replaceChildren();for(const [i,d] of devices.entries()){const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||`Camera ${i+1}`;camera.append(o)}const preferred=devices.find(d=>d.deviceId===old)||devices.find(d=>/DroidCam Video/i.test(d.label))||devices.find(d=>/OBS Virtual Camera/i.test(d.label));if(preferred)camera.value=preferred.deviceId;if(!devices.length)stats.textContent='Chưa nhận được camera';}
+ catch(e){stats.textContent=e.message}
+}
+function stopCamera(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;document.getElementById('scan').disabled=true;document.getElementById('stop').disabled=true;stats.textContent='Camera đã đóng'}
+document.getElementById('list').onclick=listCameras;
+document.getElementById('stop').onclick=stopCamera;
+document.getElementById('start').onclick=async()=>{
+ stopCamera();try{const [width,height]=document.getElementById('resolution').value.split('x').map(Number);stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{deviceId:camera.value?{exact:camera.value}:undefined,width:{exact:width},height:{exact:height},frameRate:{ideal:30}}});video.srcObject=stream;await video.play();const track=stream.getVideoTracks()[0],s=track.getSettings();stats.textContent=`${track.label} · ${s.width}×${s.height} · ${s.frameRate} fps`;document.getElementById('stop').disabled=false;document.getElementById('scan').disabled=false;await listCameras();}
+ catch(e){stopCamera();stats.textContent=`${e.name}: ${e.message}`}
+};
+document.getElementById('scan').onclick=async()=>{
+ const button=document.getElementById('scan');button.disabled=true;result.textContent='Đang đọc ảnh chụp từ camera…';try{if(!stream||!video.videoWidth)throw Error('Camera chưa sẵn sàng');const canvas=document.createElement('canvas');canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.getContext('2d').drawImage(video,0,0);const image_data=canvas.toDataURL('image/jpeg',.95).split(',')[1];const response=await fetch('http://localhost:18002/forms/cccd/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image_data,scan_mode:'qr'})});if(!response.ok)throw Error(`HTTP ${response.status}`);const data=await response.json();result.textContent=JSON.stringify(data,null,2)}catch(e){result.textContent=e.message}finally{button.disabled=!stream}
+};
+addEventListener('pagehide',stopCamera);listCameras();
+</script>
+</html>
