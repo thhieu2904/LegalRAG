@@ -1,0 +1,24 @@
+**
+!form-service/
+form-service/*
+!form-service/requirements.txt
+!form-service/src/
+!form-service/src/**
+!form-service/main.py
+!form-service/config.py
+!form-service/tests/
+form-service/tests/*
+!form-service/tests/*.py
+!thesis/
+thesis/*
+!thesis/refs/
+thesis/refs/*
+!thesis/refs/forms/
+thesis/refs/forms/*
+!thesis/refs/forms/Giấy đăng ký khai sinh.docx
+**/.env*
+**/pass_sign.txt
+**/QR thật.jpg
+**/.ssh
+**/.git
+**/__pycache__

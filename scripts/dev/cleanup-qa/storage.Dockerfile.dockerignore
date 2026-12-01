@@ -1,0 +1,12 @@
+**
+!storage-service/
+storage-service/*
+!storage-service/requirements.txt
+!storage-service/src/
+!storage-service/src/**
+**/.env*
+**/pass_sign.txt
+**/QR thật.jpg
+**/.ssh
+**/.git
+**/__pycache__

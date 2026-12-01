@@ -31,12 +31,6 @@ export const ENDPOINTS = {
     PROCESS_TEMPLATE_FINALIZE: '/admin/forms/process-template/finalize',
     PROCESS_TEMPLATE_PREVIEW: '/admin/templates/preview',
 
-    // User-filled forms management
-    USER_FORMS: '/admin/user-forms',
-    USER_FORMS_BY_SESSION: (sessionId: string) => `/admin/user-forms/${sessionId}`,
-    DELETE_USER_FORM: (sessionId: string, formName: string) =>
-      `/admin/user-forms/${sessionId}/${formName}`,
-
     // Health
     HEALTH: '/health',
   },

@@ -1,0 +1,144 @@
+name: legalrag-cleanup-qa
+
+x-postgres-env: &postgres-env
+  POSTGRES_USER: qa-legalrag
+  POSTGRES_PASSWORD: qa-postgres-baseline-only
+  POSTGRES_DB: qa-legalrag
+
+x-db-client: &db-client
+  <<: *postgres-env
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: '5432'
+
+x-upstreams: &upstreams
+  STORAGE_SERVICE_URL: http://storage-service:8010
+  FORM_SERVICE_URL: http://form-service:8015
+  EMBEDDING_SERVICE_URL: http://embedding-service:8011
+  VECTOR_SERVICE_URL: http://vector-service:8012
+  RERANK_SERVICE_URL: http://rerank-service:8013
+  LLM_SERVICE_URL: http://llm-service:8014
+
+x-check: &check
+  interval: 5s
+  timeout: 8s
+  retries: 15
+
+x-offline-upstreams: &offline-upstreams
+  embedding-service: 127.0.0.1
+  vector-service: 127.0.0.1
+  rerank-service: 127.0.0.1
+  llm-service: 127.0.0.1
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    ports: ['127.0.0.1:15532:5432']
+    environment: *postgres-env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - type: bind
+        source: ../../../schema_new.sql
+        target: /docker-entrypoint-initdb.d/01-schema.sql
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      <<: *check
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+
+  minio:
+    image: legalrag-cleanup-qa-minio:2025-09-07
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: minio.Dockerfile
+    command: ['server', '/data', '--console-address', ':9001']
+    ports: ['127.0.0.1:19100:9000', '127.0.0.1:19101:9001']
+    environment:
+      MINIO_ROOT_USER: qa-minio
+      MINIO_ROOT_PASSWORD: qa-minio-baseline-only
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      <<: *check
+      test: ['CMD', 'python', '-c', "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/minio/health/live', timeout=5).close()"]
+
+  storage-service:
+    image: legalrag-cleanup-qa-storage:baseline
+    build:
+      context: ../../..
+      dockerfile: scripts/dev/cleanup-qa/storage.Dockerfile
+    ports: ['127.0.0.1:19010:8010']
+    environment:
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: qa-minio
+      MINIO_SECRET_KEY: qa-minio-baseline-only
+      MINIO_BUCKET: qa-legal-documents
+      MINIO_SECURE: 'false'
+      VECTOR_SERVICE_URL: http://vector-service:8012
+      EMBEDDING_SERVICE_URL: http://embedding-service:8011
+    depends_on:
+      minio: {condition: service_healthy}
+    healthcheck:
+      <<: *check
+      test: ['CMD', 'python', '-c', "import httpx; r=httpx.get('http://127.0.0.1:8010/health'); r.raise_for_status(); assert r.json()['storage_connected']"]
+
+  form-service:
+    image: legalrag-cleanup-qa-form:baseline
+    build:
+      context: ../../..
+      dockerfile: scripts/dev/cleanup-qa/form.Dockerfile
+    ports: ['127.0.0.1:19015:8015']
+    environment:
+      STORAGE_SERVICE_URL: http://storage-service:8010
+      STORAGE_TIMEOUT: '30'
+    depends_on:
+      storage-service: {condition: service_healthy}
+    healthcheck:
+      <<: *check
+      test: ['CMD', 'python', '-c', "import httpx; r=httpx.get('http://127.0.0.1:8015/health'); r.raise_for_status(); assert r.json()['storage_service']=='healthy'"]
+
+  admin-service:
+    image: legalrag-cleanup-qa-admin:baseline
+    extra_hosts: *offline-upstreams
+    build:
+      context: ../../..
+      dockerfile: scripts/dev/cleanup-qa/admin.Dockerfile
+    ports: ['127.0.0.1:19001:8001']
+    environment:
+      <<: [*db-client, *upstreams]
+      SERVICE_PORT: '8001'
+      ADMIN_SERVICE_URL: http://admin-service:8001
+      QUERY_SERVICE_URL: http://query-service:8002
+      JWT_SECRET_KEY: qa-jwt-baseline-only-no-production-use
+      ADMIN_USERNAME: qa-admin
+      ADMIN_PASSWORD: qa-admin-baseline-only
+      CLEANUP_AGENT_KEY: qa-agent-local-only
+    depends_on:
+      postgres: {condition: service_healthy}
+      form-service: {condition: service_healthy}
+    healthcheck:
+      <<: *check
+      test: ['CMD', 'python', '-c', "import httpx; r=httpx.get('http://127.0.0.1:8001/health'); r.raise_for_status(); assert r.json()['storage_service']=='healthy'"]
+
+  query-service:
+    image: legalrag-cleanup-qa-query:baseline
+    extra_hosts: *offline-upstreams
+    build:
+      context: ../../..
+      dockerfile: scripts/dev/cleanup-qa/query.Dockerfile
+    ports: ['127.0.0.1:19002:8002']
+    environment:
+      <<: [*db-client, *upstreams]
+      SERVICE_PORT: '8002'
+      GPU_SWAP_MODE: 'false'
+    depends_on:
+      postgres: {condition: service_healthy}
+      form-service: {condition: service_healthy}
+    healthcheck:
+      <<: *check
+      test: ['CMD', 'python', '-c', "import httpx; httpx.get('http://127.0.0.1:8002/health',timeout=6).raise_for_status()"]
+
+volumes:
+  postgres_data:
+  minio_data:

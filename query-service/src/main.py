@@ -280,12 +280,12 @@ def get_or_create_session_id(provided_session_id: Optional[str]) -> Tuple[str, b
     if db_client:
         session_data = db_client.get_session(provided_session_id)
         if session_data:
-            logger.debug(f"📂 Found existing session: {provided_session_id}")
+            logger.debug("Found existing session")
             return provided_session_id, False
     
     # Session not found or expired - create NEW session
     # Frontend will sync to new session_id from response
-    logger.info(f"📌 Session {provided_session_id} not found/expired, creating new")
+    logger.info("Session not found or expired, creating new")
     return generate_session_id(), True
 
 
@@ -308,7 +308,7 @@ def get_conversation_state(session_id: str) -> ConversationState:
             context = json.loads(context)
         state = ConversationState.from_dict(session_id, context)
         state.conversation_turns = session_data.get('conversation_turns', 0)
-        logger.debug(f"📂 Loaded session from DB: {session_id}")
+        logger.debug("Loaded session from DB")
         return state
     
     # Create new state
@@ -643,41 +643,17 @@ async def startup():
     date_str = now.strftime("%Y%m%d")
     _session_counter["date"] = date_str
     
-    # Query database for highest session number today
     try:
-        import psycopg2
-        conn = psycopg2.connect(
-            host=settings.POSTGRES_HOST,
-            port=settings.POSTGRES_PORT,
-            user=settings.POSTGRES_USER,
-            password=settings.POSTGRES_PASSWORD,
-            dbname=settings.POSTGRES_DB
-        )
-        cursor = conn.cursor()
-        cursor.execute(
-            "SELECT session_id FROM query_logs WHERE session_id LIKE %s ORDER BY session_id DESC LIMIT 1",
-            (f"{date_str}_%",)
-        )
-        result = cursor.fetchone()
-        cursor.close()
-        conn.close()
-        
-        if result:
-            last_session_id = result[0]
-            # Extract counter from session_id like "20251128_0003"
-            try:
-                counter = int(last_session_id.split("_")[1])
-                _session_counter["counter"] = counter
-                logger.info(f"📊 Synced session counter from DB: {date_str}_{counter:04d}")
-            except (IndexError, ValueError):
-                _session_counter["counter"] = 0
-                logger.warning(f"⚠️ Could not parse session ID from DB: {last_session_id}")
+        counter = db_client.highest_session_number(date_str)
+        _session_counter["counter"] = counter
+        if counter:
+            logger.info("Synced session counter from DB: %s_%04d", date_str, counter)
         else:
-            _session_counter["counter"] = 0
-            logger.info(f"📊 No sessions found for today, starting from {date_str}_0001")
+            logger.info("No sessions found for today, starting from %s_0001", date_str)
     except Exception as e:
-        logger.warning(f"⚠️ Could not sync session counter from DB: {e}")
-        _session_counter["counter"] = 0
+        logger.error("Could not sync session counter from DB (%s)", type(e).__name__)
+        # A guessed counter could assign an existing session to a different user.
+        raise
     
     logger.info("✅ Query Service started (with DB client)")
 
@@ -825,10 +801,10 @@ async def embed_text(text: str) -> Optional[List[float]]:
             data = response.json()
             return data["embedding"]
         else:
-            logger.error(f"❌ Embedding failed: {response.text}")
+            logger.error("Embedding failed (HTTP %s)", response.status_code)
             return None
     except Exception as e:
-        logger.error(f"❌ Embedding error: {e}")
+        logger.error("Embedding error (%s)", type(e).__name__)
         return None
 
 
@@ -847,10 +823,10 @@ async def search_vectors(embedding: List[float]) -> List[dict]:
             data = response.json()
             return data.get("results", [])
         else:
-            logger.error(f"❌ Vector search failed: {response.text}")
+            logger.error("Vector search failed (HTTP %s)", response.status_code)
             return []
     except Exception as e:
-        logger.error(f"❌ Vector search error: {e}")
+        logger.error("Vector search error (%s)", type(e).__name__)
         return []
 
 
@@ -918,10 +894,10 @@ async def rerank_documents(query: str, documents: List[dict], top_k: int = 10) -
             logger.info(f"✅ Reranked {len(reranked_docs)} chunks, {len(document_scores) if document_scores else 0} document scores")
             return reranked_docs, document_scores
         else:
-            logger.warning(f"⚠️ Rerank failed: {response.text}, using original order")
+            logger.warning("Rerank failed (HTTP %s), using original order", response.status_code)
             return documents[:top_k], None
     except Exception as e:
-        logger.warning(f"⚠️ Rerank error: {e}, using original order")
+        logger.warning("Rerank error (%s), using original order", type(e).__name__)
         return documents[:top_k], None
 
 
@@ -974,10 +950,10 @@ async def generate_answer(
             logger.info(f"✅ LLM generated {data.get('completion_tokens', 0)} tokens (total: {tokens_used})")
             return data.get("text", ""), tokens_used
         else:
-            logger.error(f"❌ LLM generation failed: {response.status_code} - {response.text}")
+            logger.error("LLM generation failed (HTTP %s)", response.status_code)
             return None, 0
     except Exception as e:
-        logger.error(f"❌ LLM generation error: {type(e).__name__}: {str(e)}")
+        logger.error("LLM generation error (%s)", type(e).__name__)
         return None, 0
 
 
@@ -1101,7 +1077,7 @@ async def query(request: QueryRequest):
     start_time = time.time()  # Track processing time
     timing = {"embed_ms": 0, "search_ms": 0, "rerank_ms": 0, "llm_ms": 0}  # Step-by-step timing
     try:
-        logger.info(f"🔍 Query: {request.question}")
+        logger.info("Query received (%s characters)", len(request.question))
         
         # Get or create session (backend-driven)
         session_id, is_new_session = get_or_create_session_id(request.session_id)
@@ -1190,7 +1166,7 @@ async def query(request: QueryRequest):
             
             # Expand query with topic context
             query_for_embedding = f"{topic} {request.question}"
-            logger.info(f"📌 Expanded query for embedding: '{query_for_embedding}'")
+            logger.info("Expanded query for embedding (%s characters)", len(query_for_embedding))
         
         embedding = await embed_text(query_for_embedding)
         timing["embed_ms"] = int((time.time() - embed_start) * 1000)
@@ -1620,7 +1596,7 @@ async def query(request: QueryRequest):
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"❌ Query failed: {e}")
+        logger.error("Query failed (%s)", type(e).__name__)
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -1684,7 +1660,7 @@ async def query_confirm(request: ConfirmRequest):
         )
         
         if response.status_code != 200:
-            logger.error(f"Vector search failed: {response.text}")
+            logger.error("Vector search failed (HTTP %s)", response.status_code)
             raise HTTPException(503, "Vector search failed")
         
         search_results = response.json().get("results", [])
@@ -1811,7 +1787,7 @@ async def query_confirm(request: ConfirmRequest):
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"❌ Query confirm failed: {e}")
+        logger.error("Query confirm failed (%s)", type(e).__name__)
         raise HTTPException(status_code=500, detail=str(e))
 
 

@@ -19,7 +19,12 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 # Security config
-SECRET_KEY = os.getenv("JWT_SECRET_KEY", "legalrag-secret-key-change-in-production-123")
+required_auth = ("JWT_SECRET_KEY", "ADMIN_USERNAME", "ADMIN_PASSWORD")
+missing_auth = [name for name in required_auth if not os.getenv(name, "").strip()]
+if missing_auth:
+    raise RuntimeError("Missing or blank admin variables: " + ", ".join(missing_auth))
+
+SECRET_KEY = os.environ["JWT_SECRET_KEY"]
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_HOURS = 2
 
@@ -27,8 +32,8 @@ ACCESS_TOKEN_EXPIRE_HOURS = 2
 security = HTTPBearer()
 
 # Fallback credentials from environment variables
-FALLBACK_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
-FALLBACK_PASSWORD = os.getenv("ADMIN_PASSWORD", "admin123")
+FALLBACK_USERNAME = os.environ["ADMIN_USERNAME"]
+FALLBACK_PASSWORD = os.environ["ADMIN_PASSWORD"]
 
 # Database config
 POSTGRES_HOST = os.getenv("POSTGRES_HOST", "localhost")
@@ -37,7 +42,7 @@ POSTGRES_DB = os.getenv("POSTGRES_DB", "legalrag")
 POSTGRES_USER = os.getenv("POSTGRES_USER", "legalrag")
 POSTGRES_PASSWORD = os.getenv("POSTGRES_PASSWORD", "legalrag_password")
 
-logger.info(f"🔐 Auth configured - DB: {POSTGRES_HOST}:{POSTGRES_PORT}, Fallback: {FALLBACK_USERNAME}")
+logger.info(f"🔐 Auth configured - DB: {POSTGRES_HOST}:{POSTGRES_PORT}")
 
 
 # ============= MODELS =============

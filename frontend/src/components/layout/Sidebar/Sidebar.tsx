@@ -14,7 +14,7 @@ import type { SidebarProps, MenuItem } from './Sidebar.types';
 const menuItems: MenuItem[] = [
   { path: '/admin', icon: LayoutDashboard, label: 'Tổng quan', exact: true },
   { path: '/admin/collections', icon: FolderOpen, label: 'Bộ thủ tục' },
-  { path: '/admin/user-forms', icon: FileCheck, label: 'Biểu mẫu đã điền' },
+  { path: '/admin/cleanup', icon: FileCheck, label: 'Dọn dữ liệu' },
 ];
 
 export const Sidebar = ({ isOpen, onClose }: SidebarProps) => {

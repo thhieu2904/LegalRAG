@@ -118,8 +118,8 @@
 /* Title Section (Center - 50%) */
 .titleSection {
   width: 50%;
+  min-width: 0;
   text-align: center;
-  flex-shrink: 0;
 }
 
 .organizationName {
@@ -209,6 +209,13 @@
 /* ============================================
    RESPONSIVE DESIGN
    ============================================ */
+
+/* Admin: the sidebar leaves too little room for the assistant text */
+@media (max-width: 1280px) {
+  .header:not(.publicHeader) .assistantText {
+    display: none;
+  }
+}
 
 /* Mobile: Show menu button for admin */
 @media (max-width: 1023px) {

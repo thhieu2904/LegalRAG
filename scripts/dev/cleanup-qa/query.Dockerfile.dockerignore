@@ -1,0 +1,12 @@
+**
+!query-service/
+query-service/*
+!query-service/requirements.txt
+!query-service/src/
+!query-service/src/**
+**/.env*
+**/pass_sign.txt
+**/QR thật.jpg
+**/.ssh
+**/.git
+**/__pycache__

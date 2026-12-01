@@ -102,6 +102,14 @@ Tạo file `.env` trong thư mục `llm-service`:
 GEMINI_API_KEY=your-api-key-here
 ```
 
+Tạo file `.env` ở thư mục gốc. Thiếu một trong ba biến thì `admin-service` không khởi động:
+
+```env
+JWT_SECRET_KEY=chuoi-ngau-nhien
+ADMIN_USERNAME=ten-dang-nhap
+ADMIN_PASSWORD=mat-khau
+```
+
 ### 3. Khởi động hệ thống
 
 ```bash

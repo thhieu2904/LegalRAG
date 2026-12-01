@@ -2,6 +2,7 @@
 PostgreSQL Database Helper
 Fetch document metadata from main database
 """
+from contextlib import closing
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from typing import Dict, List, Optional, Any
@@ -38,6 +39,21 @@ class DatabaseClient:
     def _get_connection(self):
         """Get a new database connection"""
         return psycopg2.connect(**self.config)
+
+    def highest_session_number(self, day: str) -> int:
+        pattern = rf'^{day}_([0-9]{{4}})$'
+        with closing(self._get_connection()) as connection, connection, connection.cursor() as cursor:
+            cursor.execute('''SELECT coalesce(max(substring(session_id from %s)::integer), 0)
+                              FROM (SELECT session_id FROM query_logs UNION ALL SELECT session_id FROM query_sessions) ids''',
+                           (pattern,))
+            highest = cursor.fetchone()[0]
+            cursor.execute("SELECT to_regclass('cleanup_session_mark')")
+            if cursor.fetchone()[0] is not None:
+                cursor.execute('SELECT highest FROM cleanup_session_mark WHERE day = %s', (day,))
+                mark = cursor.fetchone()
+                if mark:
+                    highest = max(highest, mark[0])
+            return highest
     
     def fetch_document_titles(self, doc_ids: List[str]) -> Dict[str, str]:
         """
@@ -129,7 +145,7 @@ class DatabaseClient:
             logger.warning("⚠️ No keywords extracted from question")
             return []
         
-        logger.info(f"🔍 Keyword search in doc {document_id[:8]}... with: {keywords}")
+        logger.info("Keyword search using %s terms", len(keywords))
         
         try:
             conn = self._get_connection()
@@ -175,7 +191,7 @@ class DatabaseClient:
             return chunks
             
         except Exception as e:
-            logger.error(f"❌ Keyword search failed: {e}")
+            logger.error("Keyword search failed (%s)", type(e).__name__)
             return []
 
     # ============= SESSION MANAGEMENT =============
@@ -216,7 +232,7 @@ class DatabaseClient:
             return dict(row) if row else None
             
         except Exception as e:
-            logger.error(f"❌ Get session failed: {e}")
+            logger.error("Get session failed (%s)", type(e).__name__)
             return None
     
     def save_session(
@@ -254,11 +270,11 @@ class DatabaseClient:
             cursor.close()
             conn.close()
             
-            logger.debug(f"✅ Session saved: {session_id}")
+            logger.debug("Session saved")
             return True
             
         except Exception as e:
-            logger.error(f"❌ Save session failed: {e}")
+            logger.error("Save session failed (%s)", type(e).__name__)
             return False
     
     def delete_session(self, session_id: str) -> bool:
@@ -352,7 +368,7 @@ class DatabaseClient:
             return str(log_id)
             
         except Exception as e:
-            logger.error(f"❌ Log query failed: {e}")
+            logger.error("Log query failed (%s)", type(e).__name__)
             return None
     
     def cleanup_expired_sessions(self) -> int:

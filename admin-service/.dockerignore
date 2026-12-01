@@ -1,0 +1,7 @@
+**/.env*
+**/.git
+**/.ssh
+**/__pycache__
+**/.pytest_cache
+**/pass_sign.txt
+**/QR thật.jpg

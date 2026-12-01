@@ -27,6 +27,7 @@ from psycopg2.extras import RealDictCursor
 from .routers import user_forms
 from .routers import form_templates
 from .routers import auth
+from .routers.cleanup import install_cleanup
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
@@ -215,6 +216,7 @@ app = FastAPI(
 app.include_router(user_forms.router)
 app.include_router(form_templates.router)
 app.include_router(auth.router)
+install_cleanup(app, get_db_connection, STORAGE_SERVICE_URL, FORM_SERVICE_URL)
 
 app.add_middleware(
     CORSMiddleware,
@@ -1529,6 +1531,8 @@ async def delete_document(document_id: str):
         cursor.execute("""
             DELETE FROM documents WHERE id = %s
         """, (document_id,))
+        cursor.execute("SELECT EXISTS (SELECT 1 FROM documents WHERE file_path = %s) AS shared", (document['file_path'],))
+        file_shared = cursor.fetchone()['shared']
         
         conn.commit()
         cursor.close()
@@ -1536,12 +1540,11 @@ async def delete_document(document_id: str):
         
         # Delete file from MinIO (Storage-Service)
         file_deleted = False
-        if document['file_path']:
+        if document['file_path'] and not file_shared:
             try:
                 async with httpx.AsyncClient() as client:
-                    # NOTE: Storage-Service needs to implement DELETE endpoint
                     resp = await client.delete(
-                        f"{STORAGE_SERVICE_URL}/files",
+                        f"{STORAGE_SERVICE_URL}/delete",
                         params={"file_path": document['file_path']},
                         timeout=10.0
                     )
@@ -2088,6 +2091,8 @@ async def delete_form(form_id: str):
         
         # Delete from database
         cursor.execute("DELETE FROM forms WHERE id = %s", (form_id,))
+        cursor.execute("SELECT EXISTS (SELECT 1 FROM forms WHERE template_path = %s) AS shared", (form.get('template_path'),))
+        file_shared = cursor.fetchone()['shared']
         
         # Log audit
         log_admin_action(
@@ -2108,11 +2113,11 @@ async def delete_form(form_id: str):
         
         # Delete file from storage
         file_deleted = False
-        if form.get('template_path'):
+        if form.get('template_path') and not file_shared:
             try:
                 async with httpx.AsyncClient() as client:
                     resp = await client.delete(
-                        f"{STORAGE_SERVICE_URL}/files",
+                        f"{STORAGE_SERVICE_URL}/delete",
                         params={"file_path": form['template_path']},
                         timeout=10.0
                     )

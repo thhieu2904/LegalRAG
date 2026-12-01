@@ -269,6 +269,10 @@ services:
     environment:
       SERVICE_NAME: admin-service
       SERVICE_PORT: 8001
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      CLEANUP_AGENT_KEY: ${CLEANUP_AGENT_KEY:-}
       ADMIN_SERVICE_URL: http://admin-service:8001
       QUERY_SERVICE_URL: http://query-service:8002
       STORAGE_SERVICE_URL: http://storage-service:8010

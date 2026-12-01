@@ -371,6 +371,13 @@ services:
     environment:
       SERVICE_NAME: admin-service
       SERVICE_PORT: "8001"
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      CLEANUP_AGENT_KEY: ${CLEANUP_AGENT_KEY:-}
+      QUERY_SERVICE_URL: http://query-service:8002
+      RERANK_SERVICE_URL: http://rerank-service:8013
+      LLM_SERVICE_URL: http://llm-service:8014
       # Internal service URLs
       STORAGE_SERVICE_URL: http://storage-service:8010
       EMBEDDING_SERVICE_URL: http://embedding-service:8011

@@ -12,7 +12,7 @@
  * - /admin → Admin dashboard (JWT auth required)
  */
 
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { Suspense, lazy } from 'react';
 import { ROUTES } from '@/constants';
 import { MainLayout, AdminLayout } from '@/layouts';
@@ -67,9 +67,7 @@ const AdminPage = lazy(() => import('@/pages/AdminPage').then((m) => ({ default:
 const FormFillPage = lazy(() =>
   import('@/pages/FormFillPage').then((m) => ({ default: m.FormFillPage }))
 );
-const UserFormsPage = lazy(() =>
-  import('@/pages/UserFormsPage').then((m) => ({ default: m.UserFormsPage }))
-);
+const CleanupPage = lazy(() => import('@/pages/CleanupPage/CleanupPage'));
 
 export const router = createBrowserRouter([
   // ============ PUBLIC ROUTES ============
@@ -192,9 +190,13 @@ export const router = createBrowserRouter([
       },
       {
         path: 'user-forms',
+        element: <Navigate to="/admin/cleanup" replace />,
+      },
+      {
+        path: 'cleanup',
         element: (
           <Suspense fallback={loadingFallback}>
-            <UserFormsPage />
+            <CleanupPage />
           </Suspense>
         ),
       },

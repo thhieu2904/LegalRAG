@@ -1,0 +1,12 @@
+**
+!admin-service/
+admin-service/*
+!admin-service/requirements.txt
+!admin-service/src/
+!admin-service/src/**
+**/.env*
+**/pass_sign.txt
+**/QR thật.jpg
+**/.ssh
+**/.git
+**/__pycache__
