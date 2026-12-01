@@ -54,9 +54,9 @@ def windows_directory(path: str) -> tuple[str, bool]:
 
 def contains_file(directory: str, file_path: str) -> bool:
     # The directory was vetted when saved. Files inside it may have any valid Windows name.
-    root, path = directory.casefold() + '\\', file_path.replace('/', '\\')
+    root, path = directory + '\\', file_path.replace('/', '\\')
     relative = path[len(root):]
-    return (path[:len(root)].casefold() == root and not re.search(r'[\x00-\x1f<>:"|?*]', relative)
+    return (path[:len(root)].casefold() == root.casefold() and not re.search(r'[\x00-\x1f<>:"|?*]', relative)
             and not {'', '.', '..'}.intersection(relative.split('\\')))
 
 

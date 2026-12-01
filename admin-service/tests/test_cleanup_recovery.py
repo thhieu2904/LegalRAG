@@ -140,6 +140,9 @@ class ExternalRunTests(TestCase):
             with self.subTest(name=name):
                 self.assertTrue(contains_file(r'D:\MayQuet', 'D:\\MayQuet\\' + name))
         self.assertTrue(contains_file(r'D:\MayQuet', r'd:\mayquet\scan.pdf'))
+        # casefold() lengthens this name. The folder comparison must not shift the file name.
+        self.assertTrue(contains_file(r'D:\Straße', r'D:\Straße\scan.pdf'))
+        self.assertFalse(contains_file(r'D:\Straße', r'D:\Strasse\scan.pdf'))
 
     def test_paths_outside_directory_are_rejected(self):
         from src.cleanup.policy import contains_file

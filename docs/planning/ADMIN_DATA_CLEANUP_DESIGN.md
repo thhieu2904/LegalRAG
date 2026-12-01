@@ -1,6 +1,6 @@
 # Thiết kế tab "Dọn dữ liệu" của admin
 
-Ngày 30/11/2026. Trạng thái: **các điểm chính đã chốt với người dùng**. Phần web đã viết và thử local, chờ thử lại B3; chưa làm app C#. Mục ghi "(Claude đề xuất)" là lựa chọn của Claude, chưa được người dùng chốt riêng.
+Ngày 30/11/2026. Trạng thái: **các điểm chính đã chốt với người dùng**. Phần web đã xong và thử local; app C# đã chốt thiết kế (mục 11), chưa làm. Mục ghi "(Claude đề xuất)" là lựa chọn của Claude, chưa được người dùng chốt riêng.
 
 ## 1. Mục đích
 
@@ -220,3 +220,15 @@ Lỗi có sẵn, ngoài phạm vi trừ khi người dùng yêu cầu: xóa PDF 
 - **Giới hạn còn lại:** xóa văn bản có mẫu Word đi kèm, xóa cả bộ thủ tục, hoặc thay PDF bằng tệp khác tên vẫn để sót tệp trong MinIO.
 - **Nhật ký xếp theo lượt:** lượt chưa xong đứng đầu, rồi theo giờ kết thúc mới nhất. Trong một lượt, dòng tổng kết trên cùng; kết quả gửi muộn nằm dưới dòng Gián đoạn của lượt đó, nên cột giờ có thể không giảm đều. Chỉ dòng tổng kết hiện số đếm. Lượt thư mục ngoài không có tệp thì hiện "Không có tệp để xóa."
 - **Đăng nhập khi chạy local:** `docker-compose.yml` ở gốc cũng truyền ba biến đăng nhập. Phải đặt chúng trong `.env` ở gốc thì admin mới khởi động.
+
+## 11. Chốt cho app C# (01/12/2026, người dùng đã duyệt)
+
+Ưu tiên hơn nếu khác các mục trên. Vẫn chạy trong app như mục 3.
+
+- **Cách xóa (thay `File.Delete` ở mục 5):** mở khóa tệp, kiểm tra vị trí thật, tuổi và liên kết, rồi xóa qua chính lần mở đó. Không qua Thùng rác. Tên kết thúc bằng dấu chấm hoặc dấu cách không được làm xóa nhầm tệp khác.
+- **Dừng giữa lượt:** khi đang xóa, hỏi server mỗi 5 giây. Cấu hình đổi hoặc mất kết nối thì dừng. Phần đã làm vẫn gửi nhật ký.
+- **Đường dẫn:** dùng vị trí thật của Desktop, Documents, Downloads, Pictures, Videos, Music, kể cả khi đã dời sang ổ khác. Chỉ nhận ổ cố định, không nhận USB. Khi bật xóa thư mục con, từ chối nếu bên trong có `.git`, `.ssh` hoặc `.docker`.
+- **OneDrive:** tệp chỉ có trên cloud là tệp thường, không bị bỏ qua như symlink.
+- **Nhật ký:** đường dẫn quá 1024 ký tự thì bỏ qua và ghi lý do với đường dẫn cắt ngắn, không xóa. Server từ chối hẳn kết quả (404, 409, 422) thì cất sổ tạm sang tệp riêng, không bỏ. Đường dẫn gửi đi luôn ghép từ thư mục server giao, không từ đường dẫn thật.
+- **Cấu hình và mã:** `AdminApiUrl` hoặc `cleanup-agent.json` sai thì chỉ tắt tính năng. Không gửi mã qua proxy hoặc chuyển hướng. `cleanup-agent.json` nằm trong `.gitignore` và bị loại khỏi gói.
+- **Server:** `contains_file` so thư mục đúng cả khi tên có ký tự đổi độ dài lúc so hoa thường, ví dụ `ß`.
