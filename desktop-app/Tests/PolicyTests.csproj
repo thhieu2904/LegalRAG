@@ -8,5 +8,9 @@
   <ItemGroup>
     <Compile Include="..\AppConfig.cs" Link="AppConfig.cs" />
     <Compile Include="..\NavigationPolicy.cs" Link="NavigationPolicy.cs" />
+    <Compile Include="..\CleanupPathPolicy.cs" Link="CleanupPathPolicy.cs" />
+    <Compile Include="..\CleanupFiles.cs" Link="CleanupFiles.cs" />
+    <Compile Include="..\CleanupLedger.cs" Link="CleanupLedger.cs" />
+    <Compile Include="..\CleanupAgent.cs" Link="CleanupAgent.cs" />
   </ItemGroup>
 </Project>

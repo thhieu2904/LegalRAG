@@ -4,4 +4,5 @@ artifacts/
 .packages/
 .cli-home/
 .nuget-http/
+cleanup-agent.json
 !app.manifest

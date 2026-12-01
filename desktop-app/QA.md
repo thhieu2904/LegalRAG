@@ -1,5 +1,9 @@
 # Biên bản QA local — 2026-10-08 (Asia/Saigon)
 
+## Dọn thư mục ngoài — 01/12/2026
+
+Chạy bộ policy bằng 'scripts/dev/cleanup-qa/qa.ps1 -Action test-policy' từ thư mục repo. Báo cáo riêng tại [artifacts/qa/cleanup/REPORT.md](artifacts/qa/cleanup/REPORT.md) ghi kết quả source, đóng gói và từng tiêu chí trên app Windows và web admin.
+
 App **Trung tâm HCC Long Phú**, version 1.0.0. Đây là app C# thật, đã build/publish và chạy EXE trong phiên Windows; ảnh lấy từ cửa sổ native, không phải mockup HTML. Đã triển khai và nghiệm thu Desktop/shortcut/Chat trên server theo xác nhận của người dùng; chưa kết luận production-ready cho toàn bộ QR/giọng nói/Word/SSO.
 
 ## Source / build / đóng gói

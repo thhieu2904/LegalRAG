@@ -10,6 +10,11 @@ void Check(bool condition, string name)
     checks++;
     Console.WriteLine($"PASS {name}");
 }
+if (Environment.GetEnvironmentVariable("HCC_CLEANUP_TEST_GROUP") == "review" && OperatingSystem.IsWindows())
+{
+    CleanupReviewTests.Run(Check);
+    return;
+}
 var procedure = "https://dichvucong.gov.vn/tim-kiem-thu-tuc-hanh-chinh?formalityId=019d2bfd-8e22-77ef-819f-e49460350904&formalityCaseId=original";
 Check(NavigationPolicy.IsProcedure(procedure, config.PortalUrl, config), "Portal procedure is routed in app");
 Check(!NavigationPolicy.IsProcedure(procedure, "https://example.org/", config), "Unknown opener cannot impersonate portal");
@@ -22,4 +27,15 @@ Check(NavigationPolicy.CanNavigate("http://localhost:3006/forms/example/form.doc
 Check(!NavigationPolicy.CanNavigate("http://localhost:8002/health", true, config), "Internal origin does not trust other local ports");
 Check(NavigationPolicy.CanNavigate("https://dangnhap.dichvucong.gov.vn/", false, config), "HTTPS SSO navigation supported");
 Check(config.DesktopChatUrl.EndsWith("/chat?desktop=1"), "Desktop opt-in URL");
+CleanupPathTests.Run(Check);
+if (OperatingSystem.IsWindows())
+{
+    CleanupFilesTests.Run(Check);
+    CleanupReviewTests.Run(Check);
+    CleanupAgentTests.Run(Check);
+}
+else
+    Console.WriteLine("NOT RUN Cleanup Windows file tests require Windows.");
+CleanupLedgerTests.Run(Check);
+CleanupConfigTests.Run(Check, config);
 Console.WriteLine($"{checks} policy checks passed (source tests, not SSO/device proof).");

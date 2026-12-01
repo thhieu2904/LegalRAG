@@ -28,7 +28,9 @@ internal static class Program
             }
             var options = LaunchOptions.Parse(args);
             var config = AppConfig.Load(options.ConfigPath);
-            Application.Run(new MainForm(config, options));
+            var cleanupOptions = options.CreateCleanupOptions(config);
+            using var cleanup = cleanupOptions is null ? null : new CleanupAgent(cleanupOptions);
+            Application.Run(new MainForm(config, options, cleanup));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
             or System.Text.Json.JsonException)

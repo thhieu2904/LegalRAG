@@ -36,6 +36,14 @@ Script lấy Desktop của người đang chạy (gồm Desktop chuyển vị tr
 
 Khi nâng cấp, đóng app, backup thư mục app/config và shortcut hiện có; copy vào thư mục app đã xác định. Quay lại: đóng app mới, phục hồi thư mục/config/shortcut đã backup. Không sửa `D:\LegalRAG`, BAT/Docker launcher, Admin shortcut, Compose/env hoặc dữ liệu. Kiểm tra app trong phiên Windows tương tác; SSH thành công không chứng minh UI server.
 
+## Dọn thư mục ngoài
+
+Admin cấu hình đường dẫn và lịch trên web. App Windows đang mở nhận lượt qua địa chỉ loopback trong `AdminApiUrl`. Lượt chạy nền không thêm hộp thoại hay nút trên giao diện. Tệp đủ điều kiện được xóa qua Windows, không đưa vào Thùng rác. Khi app mở lại, server giao lượt gần nhất còn chờ theo lịch.
+
+Người triển khai đặt `cleanup-agent.json` cạnh EXE với trường JSON `Key` khớp cấu hình admin-service. Tệp này được loại khỏi Git, gói và manifest SHA-256. Nếu thiếu cấu hình API hoặc mã hợp lệ thì chức năng tắt. Sổ tạm và dữ liệu đối chiếu nằm trong `%LOCALAPPDATA%\HccLongPhu\Cleanup`. Tệp `corrupt-*` và `rejected-*` được giữ tại đó để kiểm tra.
+
+`--qa` mặc định tắt cleanup. Muốn thử thật, chạy thêm `--qa-cleanup <thư mục QA>` và trỏ `AdminApiUrl` tới cổng QA. Agent đọc mã từ thư mục QA, ghi vào thư mục con `state` và chỉ nhận việc trong thư mục con `files`. Giới hạn này được kiểm tra cả trước và sau khi lấy đường dẫn thật từ Windows.
+
 ## Điều hướng và quyền
 
 Bốn tên tab giữ nguyên. Mỗi tab tạo WebView2 khi cần, giữ instance khi đổi tab. Portal, DVC (tab 2+4 dùng chung profile) và Chat có các profile riêng dưới `%LOCALAPPDATA%\HccLongPhu\BrowserData`, không lấy Chrome profile. Không có native bridge/host objects/web messaging. Trang public bị chặn điều hướng tới file/native protocol/loopback/IP; nội dung HTTPS và cảnh báo TLS vẫn do runtime quản lý. Camera/mic chỉ xin quyền runtime ở origin Chat được cấu hình; không tự cấp quyền, không lưu quyết định vào profile. Download dùng hộp thoại Lưu tệp, chỉ ghi đích người dùng chọn.

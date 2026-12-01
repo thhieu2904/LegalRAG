@@ -9,12 +9,14 @@ if (![IO.Path]::GetFullPath($publishDirectory).StartsWith((Join-Path $hccRoot 'a
 if (!(Test-Path -LiteralPath (Join-Path $publishDirectory 'HccLongPhu.exe'))) { throw 'Run Build.ps1 -Publish first.' }
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $releaseRoot = Join-Path $hccRoot "artifacts\release-$stamp"
+if (Test-Path -LiteralPath $releaseRoot) { throw 'Release directory already exists.' }
 [IO.Directory]::CreateDirectory($releaseRoot) | Out-Null
 foreach ($mode in @('local', 'server')) {
     $destination = Join-Path $releaseRoot "HccLongPhu-$mode-win-x64"
     [IO.Directory]::CreateDirectory($destination) | Out-Null
     # Generated publish output only; retain native runtime and localization subdirectories.
-    Get-ChildItem -LiteralPath $publishDirectory -File -Recurse | Where-Object { $_.Extension -in @('.exe','.dll','.json') } |
+    Get-ChildItem -LiteralPath $publishDirectory -File -Recurse |
+        Where-Object { $_.Extension -in @('.exe','.dll','.json') -and $_.Name -ine 'cleanup-agent.json' } |
         ForEach-Object {
             $relative = [IO.Path]::GetRelativePath($publishDirectory, $_.FullName)
             $target = Join-Path $destination $relative

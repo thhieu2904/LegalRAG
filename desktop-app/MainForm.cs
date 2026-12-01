@@ -11,6 +11,7 @@ internal sealed partial class MainForm : Form
     public static readonly Color Accent = Color.FromArgb(155, 30, 43);
     private static readonly string[] TabNames = ["Văn bản thường gặp", "Cổng Dịch vụ công", "Chat AI", "Tra cứu hồ sơ"];
     private readonly LaunchOptions options;
+    private readonly CleanupAgent? cleanup;
     private readonly Dictionary<string, Task<CoreWebView2Environment>> environments = new();
     private readonly BrowserPane?[] panes = new BrowserPane?[4];
     private readonly Button[] tabs = new Button[4];
@@ -34,10 +35,11 @@ internal sealed partial class MainForm : Form
     private int selected = -1;
     public AppConfig Config { get; }
 
-    public MainForm(AppConfig config, LaunchOptions options)
+    public MainForm(AppConfig config, LaunchOptions options, CleanupAgent? cleanup = null)
     {
         Config = config;
         this.options = options;
+        this.cleanup = cleanup;
         Text = AppName;
         Font = new Font("Segoe UI", 10.5f);
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -93,6 +95,7 @@ internal sealed partial class MainForm : Form
         healthTimer.Tick += async (_, _) => { if (selected == 2) await CheckHealthAsync(); };
         Shown += async (_, _) =>
         {
+            cleanup?.Start();
             WindowState = options.QaWindowSize.HasValue ? FormWindowState.Normal : FormWindowState.Maximized;
             if (options.QaWindowSize is Size qaSize) Size = qaSize;
             await SelectTabAsync(0);
@@ -291,6 +294,7 @@ internal sealed partial class MainForm : Form
     {
         if (disposing)
         {
+            cleanup?.Dispose();
             healthTimer.Stop();
             healthTimer.Dispose();
             healthClient.Dispose();

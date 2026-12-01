@@ -1,9 +1,11 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace HccLongPhu;
 
 internal sealed record AppConfig(string PortalUrl, string PublicServicesUrl, string ChatUrl,
-    string ChatHealthUrl, string DossierLookupUrl)
+    string ChatHealthUrl, string DossierLookupUrl,
+    [property: JsonConverter(typeof(OptionalUrlConverter))] string? AdminApiUrl = null)
 {
     public static AppConfig Load(string path)
     {
@@ -26,9 +28,25 @@ internal sealed record AppConfig(string PortalUrl, string PublicServicesUrl, str
 
     public string DesktopChatUrl => ChatUrl + (ChatUrl.Contains('?') ? "&" : "?") + "desktop=1";
     public Uri ChatOrigin => new(ChatUrl);
+    public Uri? CleanupApi => CleanupOptions.ParseApi(AdminApiUrl);
 }
 
-internal sealed record LaunchOptions(string ConfigPath, string DataDirectory, bool Qa, int? DebugPort, System.Drawing.Size? QaWindowSize, string? ServerCaptureDirectory, string? SuiteDirectory)
+internal sealed class OptionalUrlConverter : JsonConverter<string>
+{
+    public override string? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.String)
+            return reader.GetString();
+        reader.Skip();
+        return null;
+    }
+
+    public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options) =>
+        writer.WriteStringValue(value);
+}
+
+internal sealed record LaunchOptions(string ConfigPath, string DataDirectory, bool Qa, int? DebugPort,
+    System.Drawing.Size? QaWindowSize, string? ServerCaptureDirectory, string? SuiteDirectory, string? CleanupQaDirectory = null)
 {
     public static LaunchOptions Parse(string[] args)
     {
@@ -40,6 +58,7 @@ internal sealed record LaunchOptions(string ConfigPath, string DataDirectory, bo
         System.Drawing.Size? qaSize = null;
         string? serverCaptureDirectory = null;
         string? suiteDirectory = null;
+        string? cleanupQaDirectory = null;
         for (var i = 0; i < args.Length; i++)
         {
             switch (args[i])
@@ -63,11 +82,43 @@ internal sealed record LaunchOptions(string ConfigPath, string DataDirectory, bo
                 case "--qa-suite" when qa && i + 1 < args.Length:
                     suiteDirectory = Path.GetFullPath(args[++i]);
                     break;
+                case "--qa-cleanup" when qa && i + 1 < args.Length && !args[i + 1].StartsWith("--", StringComparison.Ordinal):
+                    cleanupQaDirectory = Path.GetFullPath(args[++i]);
+                    break;
                 default: throw new ArgumentException("Tham số mở ứng dụng không hợp lệ.");
             }
         }
         if (qa && !args.Contains("--data-dir"))
             throw new ArgumentException("Phiên QA cần thư mục dữ liệu riêng.");
-        return new(config, data, qa, debugPort, qaSize, serverCaptureDirectory, suiteDirectory);
+        return new(config, data, qa, debugPort, qaSize, serverCaptureDirectory, suiteDirectory, cleanupQaDirectory);
+    }
+
+    internal CleanupOptions? CreateCleanupOptions(AppConfig config, string? appDirectory = null, string? localAppData = null)
+    {
+        if (config.CleanupApi is not { } api || (Qa && CleanupQaDirectory is null))
+            return null;
+
+        string keyDirectory = CleanupQaDirectory ?? appDirectory ?? AppContext.BaseDirectory;
+        string keyFile = Path.Combine(keyDirectory, "cleanup-agent.json");
+        try
+        {
+            using var stream = File.OpenRead(keyFile);
+            using var json = JsonDocument.Parse(stream);
+            if (json.RootElement.ValueKind != JsonValueKind.Object ||
+                !json.RootElement.TryGetProperty("Key", out var value) ||
+                value.ValueKind != JsonValueKind.String || value.GetString() is not { } key ||
+                !CleanupOptions.ValidKey(key))
+                return null;
+
+            if (CleanupQaDirectory is { } qaDirectory)
+                return new(api, key, Path.Combine(qaDirectory, "state"), Path.Combine(qaDirectory, "files"));
+
+            localAppData ??= Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            return string.IsNullOrEmpty(localAppData) ? null : new(api, key, Path.Combine(localAppData, "HccLongPhu", "Cleanup"), null);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return null;
+        }
     }
 }

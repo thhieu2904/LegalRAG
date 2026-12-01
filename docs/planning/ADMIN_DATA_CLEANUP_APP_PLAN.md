@@ -186,3 +186,14 @@ Dùng stack `scripts/dev/cleanup-qa/qa.ps1 -Action up` và `-Action frontend`; a
 9. Mở hai cửa sổ app cùng thư mục QA (profile `--data-dir` khác nhau): mỗi tệp chỉ có một dòng nhật ký. Đóng cửa sổ đầu, cửa sổ còn lại nhận việc trong khoảng 30 giây.
 
 Xong thì dừng stack bằng `-Action stop`. Báo cáo `desktop-app/artifacts/qa/cleanup/REPORT.md`: từng tiêu chí, ảnh hoặc dữ liệu, lệnh đã chạy, điều chưa chạy, điều làm khác kế hoạch và lý do.
+
+## Bổ sung sau review lần 1 (01/12/2026)
+
+Phần 1 và 3 đạt. Phần 2 đạt, gồm cả các ca junction do Claude chạy lại (119 kiểm tra); symlink tệp còn NOT RUN. Lỗi server ở phần 4 đã sửa. Phần còn lại ưu tiên hơn nội dung trên nếu khác:
+
+1. `CleanupFiles.EnumerateInternal`: không đọc được **thư mục gốc** thì đang trả danh sách rỗng, nên lượt sẽ báo nhầm "Không có tệp để xóa". Phải ném `CleanupPathException`; agent không được `MarkLocalFinished` và thử lại ở vòng sau.
+2. `Enumerate(true)` khi xóa phải tự kiểm tra lại `.git`, `.ssh`, `.docker`, vì chúng có thể xuất hiện sau `Validate`. Gặp thì ném `CleanupPathException`, chưa xóa tệp nào; vòng sau báo `invalid`.
+3. `Delete`: giờ tệp ngoài khoảng `DateTime` không được ném lỗi; trả `skipped` "Thời gian tệp không hợp lệ.". Trong agent, lỗi bất ngờ khi xóa một tệp thành dòng `error` rồi sang tệp khác; chỉ lỗi ghi sổ mới dừng cả lượt.
+4. Sổ tạm hỏng (`InvalidDataException`, JSON hoặc base64 sai): agent cất nguyên tệp thành `corrupt-{giờ}.jsonl` rồi chạy tiếp. Tệp `agent-id` hỏng: cất lại và tạo mã mới. Không được kẹt im lặng mãi. Lỗi khóa tệp thì chỉ thử lại.
+5. Agent tra `relative` đã làm bằng một `HashSet` tạo một lần; không gọi `Ledger.Entries` trong vòng lặp từng tệp.
+6. Fixture test tự dọn khi đạt, và gỡ junction trước khi dọn; chỉ giữ lại khi fail.

@@ -1,6 +1,6 @@
 # Thiết kế tab "Dọn dữ liệu" của admin
 
-Ngày 30/11/2026. Trạng thái: **các điểm chính đã chốt với người dùng**. Phần web đã xong và thử local; app C# đã chốt thiết kế (mục 11), chưa làm. Mục ghi "(Claude đề xuất)" là lựa chọn của Claude, chưa được người dùng chốt riêng.
+Ngày 30/11/2026. Trạng thái: **các điểm chính đã chốt với người dùng**. Phần web đã xong và thử local; app C# (mục 11) đã viết và thử local ngày 01/12/2026; chưa triển khai server. Mục ghi "(Claude đề xuất)" là lựa chọn của Claude, chưa được người dùng chốt riêng.
 
 ## 1. Mục đích
 
@@ -232,3 +232,4 @@ Lỗi có sẵn, ngoài phạm vi trừ khi người dùng yêu cầu: xóa PDF 
 - **Nhật ký:** đường dẫn quá 1024 ký tự thì bỏ qua và ghi lý do với đường dẫn cắt ngắn, không xóa. Server từ chối hẳn kết quả (404, 409, 422) thì cất sổ tạm sang tệp riêng, không bỏ. Đường dẫn gửi đi luôn ghép từ thư mục server giao, không từ đường dẫn thật.
 - **Cấu hình và mã:** `AdminApiUrl` hoặc `cleanup-agent.json` sai thì chỉ tắt tính năng. Không gửi mã qua proxy hoặc chuyển hướng. `cleanup-agent.json` nằm trong `.gitignore` và bị loại khỏi gói.
 - **Server:** `contains_file` so thư mục đúng cả khi tên có ký tự đổi độ dài lúc so hoa thường, ví dụ `ß`.
+- **Ngắt lượt cũ khi thư mục mới không dùng được:** báo cáo `invalid` đúng phiên bản hiện tại cũng ngắt lượt cũ theo mục 10. Server chỉ giao lượt mới sau báo cáo `valid`. Poll không kèm báo cáo không ngắt lượt nào.
