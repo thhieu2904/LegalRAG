@@ -162,6 +162,35 @@ class ExternalRunTests(TestCase):
         # The directory changed after the run was claimed.
         self.assertEqual(action('a', 3, 'a', 4, False), 'abandon')
 
+    def poll_with_running_run(self, agent_id, validation, owner_gone=False):
+        from src.cleanup.database import CleanupDatabase
+        cursor = MagicMock()
+        settings = {'version': 2, 'directory': r'D:\MayQuet', 'include_subdirectories': False}
+        cursor.fetchone.side_effect = [settings, {'id': 'r', 'claimed_by': 'a', 'settings_version': 1,
+                                                  'source': 'admin', 'owner_gone': owner_gone}]
+        cursor.fetchall.return_value = []
+        db = CleanupDatabase(Mock())
+        db.complete = Mock()
+
+        @contextmanager
+        def transaction():
+            yield cursor
+        db.transaction = transaction
+        reply = db.poll_agent(agent_id, validation)
+        self.assertIsNone(reply['run'])
+        claims = [call for call in cursor.execute.call_args_list if "status = 'running', claimed_by" in call.args[0]]
+        self.assertEqual(claims, [])
+        return [call.args[2] for call in db.complete.call_args_list]
+
+    def test_invalid_folder_in_new_settings_still_closes_the_old_run(self):
+        report = {'version': 2, 'state': 'invalid', 'file_count': None, 'reason': 'x'}
+        self.assertEqual(self.poll_with_running_run('a', report), ['interrupted'])
+        self.assertEqual(self.poll_with_running_run('b', report), [])
+        self.assertEqual(self.poll_with_running_run('b', report, owner_gone=True), ['interrupted'])
+        # A poll without a report for the current settings never ends a run.
+        self.assertEqual(self.poll_with_running_run('a', None), [])
+        self.assertEqual(self.poll_with_running_run('a', {**report, 'version': 1}), [])
+
     def test_late_results_of_abandoned_run_are_still_logged(self):
         from src.cleanup.database import CleanupDatabase
         cursor = MagicMock()

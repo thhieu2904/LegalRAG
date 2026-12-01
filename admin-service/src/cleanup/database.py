@@ -247,7 +247,7 @@ class CleanupDatabase:
                            (agent_id, valid_report and valid_report['version'], valid_report and valid_report['state'],
                             valid_report and valid_report['file_count'], valid_report and valid_report['reason']))
             work = {key: settings[key] for key in ('version', 'directory', 'include_subdirectories')}
-            if not valid_report or valid_report['state'] != 'valid' or not work['directory']:
+            if not valid_report or not work['directory']:
                 return {'settings': work, 'run': None}
             cursor.execute('''SELECT r.id, r.claimed_by, r.settings_version, r.source,
                               coalesce(a.last_seen < now() - interval '10 minutes', true) AS owner_gone
@@ -257,11 +257,13 @@ class CleanupDatabase:
             if running:
                 action = external_run_action(running['claimed_by'], running['settings_version'], agent_id,
                                              settings['version'], running['owner_gone'])
+                if action == 'wait' or action == 'resume' and valid_report['state'] != 'valid':
+                    return {'settings': work, 'run': None}
                 if action == 'resume':
                     return {'settings': work, 'run': {'id': running['id'], **work, 'source': running['source']}}
-                if action == 'wait':
-                    return {'settings': work, 'run': None}
                 self.complete(cursor, running['id'], 'interrupted', {}, 'App đã ngừng lượt này. Xem kết quả từng tệp.')
+            if valid_report['state'] != 'valid':
+                return {'settings': work, 'run': None}
             cursor.execute("SELECT * FROM cleanup_runs WHERE block = 'external' AND status = 'pending' "
                            'AND settings_version = %s ORDER BY created_at DESC, id DESC FOR UPDATE', (settings['version'],))
             pending = cursor.fetchall()
