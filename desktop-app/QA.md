@@ -100,3 +100,13 @@ Ngày 2026-10-08, theo yêu cầu kiểm tra toàn luồng trước khi người
 **Bố cục Word native chưa nghiệm thu:** `render_docx.py` không có LibreOffice bundled trên Windows. Đã thử mở chỉ đọc DOCX giả bằng Word sẵn trên server để xuất PDF, nhưng COM không hoàn tất; đã dọn đúng worker và Word automation của QA. Chưa có PDF/ảnh trang Word để kết luận bố cục in đạt. Download, dialog và nội dung DOCX là PASS riêng.
 
 Bằng chứng máy: `artifacts/server-full-qa-20261008/run2/full-qa-complete.json`, ảnh cùng thư mục và `hcc-qa-filled.docx` (dữ liệu giả). Báo cáo triển khai/đối chiếu bản cài sau cập nhật lưu riêng trong `docs/operations.local/desktop-full-qa-20261008/REPORT.md`.
+
+## Màn chờ (chưa chạy trên Windows)
+
+Viết ngày 2026-12-09 trên cloud, **chưa build**: cloud không tải được .NET SDK. Cần chạy trên máy Windows:
+
+1. `dotnet run --project desktop-app/Tests/PolicyTests.csproj` (có thêm kiểm tra `Idle:` và `Idle source:`).
+2. Build app, đặt `AdminApiUrl` trỏ admin-service, trang admin Màn chờ đặt 1 phút.
+3. Đăng nhập Cổng DVC, gõ nháp chat, mở form → để yên 1 phút → hộp hỏi hiện, chạm để ở lại → để yên tiếp hết đếm ngược → màn chờ hiện, video tự phát.
+4. Chạm một lần → về tab Văn bản thường gặp; mở lại DVC phải chưa đăng nhập, chat trống, form trống; giọng đọc đã chọn còn giữ.
+5. Mở hộp Lưu tệp Word rồi để yên: không được hỏi/xóa khi hộp còn mở.

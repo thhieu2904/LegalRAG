@@ -1,0 +1,227 @@
+{
+  "organization": "Trung tâm Phục vụ hành chính công xã Long Phú",
+  "title": "Tiện ích HCC",
+  "groups": [
+    {
+      "id": "civil",
+      "name": "Hộ tịch"
+    },
+    {
+      "id": "certification",
+      "name": "Chứng thực"
+    },
+    {
+      "id": "business",
+      "name": "Kinh doanh"
+    },
+    {
+      "id": "land",
+      "name": "Đất đai"
+    }
+  ],
+  "items": [
+    {
+      "id": "procedure-01",
+      "order": 1,
+      "name": "Chứng thực bản sao",
+      "group": "certification",
+      "icon": "copy",
+      "tone": "red",
+      "keywords": [],
+      "url": "https://dichvucong.gov.vn/tim-kiem-thu-tuc-hanh-chinh?formalityId=019d2bfd-8e22-77ef-819f-e49460350904&formalityCaseId=019d2e45-9f74-7708-b183-4a33c75cddf8"
+    },
+    {
+      "id": "procedure-02",
+      "order": 2,
+      "name": "Trích lục hộ tịch",
+      "group": "civil",
+      "icon": "file-text",
+      "tone": "blue",
+      "keywords": [],
+      "url": "https://dichvucong.gov.vn/tim-kiem-thu-tuc-hanh-chinh?formalityId=019d2bfd-867c-72db-b6a7-dcbd8c763807&formalityCaseId=019d62ec-f5f3-7429-afd0-1d8765b43722"
+    },
+    {
+      "id": "procedure-03",
+      "order": 3,
+      "name": "Thủ tục ĐK kết hôn",
+      "group": "civil",
+      "icon": "heart",
+      "tone": "blue",
+      "keywords": [
+        "đăng ký kết hôn",
+        "đăng kí kết hôn"
+      ],
+      "url": "https://dichvucong.gov.vn/tim-kiem-thu-tuc-hanh-chinh?formalityId=019d2bfd-3fac-7489-b53b-a15eb239a6fe&formalityCaseId=019d4346-42c5-71a1-9328-f59faac00421"
+    },
+    {
+      "id": "procedure-04",
+      "order": 4,
+      "name": "Xác nhận hôn nhân",
+      "group": "civil",
+      "icon": "user-check",
+      "tone": "blue",
+      "keywords": [],
+      "url": "https://dichvucong.gov.vn/tim-kiem-thu-tuc-hanh-chinh?formalityId=019d2bfd-6eb3-7019-bf3f-fc58c9ee44b9&formalityCaseId=019db0ca-2db5-749f-8967-9cd8d16b1b80"
+    },
+    {
+      "id": "procedure-05",
+      "order": 5,
+      "name": "Đăng ký khai sinh",
+      "group": "civil",
+      "icon": "baby",
+      "tone": "blue",
+      "keywords": [],
+      "url": "https://dichvucong.gov.vn/tim-kiem-thu-tuc-hanh-chinh?formalityId=019d2bfd-3fe0-70ac-b9d6-5e9e20d6eef7&formalityCaseId=019dd20f-6f0d-72cd-9eca-fbc9d34053a6"
+    },
+    {
+      "id": "procedure-06",
+      "order": 6,
+      "name": "Đăng ký khai tử",
+      "group": "civil",
+      "icon": "file-text",
+      "tone": "blue",
+      "keywords": [],
+      "url": "https://dichvucong.gov.vn/tim-kiem-thu-tuc-hanh-chinh?formalityId=019d2bfd-3fac-7489-b53b-9c6c958f2da4&formalityCaseId=019d6642-b82d-75cb-b429-16055891d02c"
+    },
+    {
+      "id": "procedure-07",
+      "order": 7,
+      "name": "Đăng ký kinh doanh",
+      "group": "business",
+      "icon": "store",
+      "tone": "green",
+      "keywords": [],
+      "url": "https://dichvucong.gov.vn/tim-kiem-thu-tuc-hanh-chinh?formalityId=019d2bfb-d76d-737f-81b9-69258b07240b&formalityCaseId=019d2d41-c455-77e6-b794-851978dd6f26"
+    },
+    {
+      "id": "procedure-08",
+      "order": 8,
+      "name": "Chứng thực chữ ký",
+      "group": "certification",
+      "icon": "pen",
+      "tone": "red",
+      "keywords": [],
+      "url": "https://dichvucong.gov.vn/tim-kiem-thu-tuc-hanh-chinh?formalityId=019d2bfd-8e2e-7359-b42f-d5dc8d74741b&formalityCaseId=019e765b-3568-746a-baed-ccf7b0ed2ceb"
+    },
+    {
+      "id": "procedure-09",
+      "order": 9,
+      "name": "Cải chính thông tin",
+      "group": "civil",
+      "icon": "file-pen",
+      "tone": "blue",
+      "keywords": [],
+      "url": "https://dichvucong.gov.vn/tim-kiem-thu-tuc-hanh-chinh?formalityId=019d2bfd-671e-714b-8fd6-8230c82f7867&formalityCaseId=019d46b2-6869-701e-bdec-de093fe3ed41"
+    },
+    {
+      "id": "procedure-10",
+      "order": 10,
+      "name": "Làm lại khai sinh",
+      "group": "civil",
+      "icon": "baby",
+      "tone": "blue",
+      "keywords": [],
+      "url": "https://dichvucong.gov.vn/tim-kiem-thu-tuc-hanh-chinh?formalityId=019d2bfd-6eac-7598-b88b-15f8a61b366a&formalityCaseId=019db0c8-fec4-736c-bc7f-8c1c8200dd9b"
+    },
+    {
+      "id": "procedure-11",
+      "order": 11,
+      "name": "Đính chính giấy đất",
+      "group": "land",
+      "icon": "map",
+      "tone": "amber",
+      "keywords": [],
+      "url": "https://dichvucong.gov.vn/tim-kiem-thu-tuc-hanh-chinh?formalityId=019d2bfa-76cb-741b-996e-33d1ef50be50&formalityCaseId=019db442-12f1-725c-8fc2-925499bf4817"
+    },
+    {
+      "id": "procedure-12",
+      "order": 12,
+      "name": "Đăng ký lại kết hôn",
+      "group": "civil",
+      "icon": "heart",
+      "tone": "blue",
+      "keywords": [],
+      "url": "https://dichvucong.gov.vn/tim-kiem-thu-tuc-hanh-chinh?formalityId=019d2bfd-6711-733d-b674-f82cb6606242&formalityCaseId=019db0b0-bfb7-708a-bb44-bba0f0ae7b4c"
+    },
+    {
+      "id": "procedure-13",
+      "order": 13,
+      "name": "Kết hôn nước ngoài",
+      "group": "civil",
+      "icon": "globe",
+      "tone": "blue",
+      "keywords": [],
+      "url": "https://dichvucong.gov.vn/tim-kiem-thu-tuc-hanh-chinh?formalityId=019d2bfd-8e13-728a-a0cd-635811d8432e&formalityCaseId=019db0ab-eb69-72ad-90e9-b06582975b20"
+    },
+    {
+      "id": "procedure-14",
+      "order": 14,
+      "name": "Chấm dứt kinh doanh",
+      "group": "business",
+      "icon": "store",
+      "tone": "green",
+      "keywords": [],
+      "url": "https://dichvucong.gov.vn/tim-kiem-thu-tuc-hanh-chinh?formalityId=019d2bfb-d748-72d1-848f-3607bc86e647&formalityCaseId=019d2d40-813b-75e0-b8e7-68c3707257c0"
+    },
+    {
+      "id": "procedure-15",
+      "order": 15,
+      "name": "Thay đổi kinh doanh",
+      "group": "business",
+      "icon": "store",
+      "tone": "green",
+      "keywords": [],
+      "url": "https://dichvucong.gov.vn/tim-kiem-thu-tuc-hanh-chinh?formalityId=019d2bfc-d9ca-768c-a8f4-cc0dff5f41ed&formalityCaseId=019d2d41-218b-75ca-a39f-8948df4f68a0"
+    },
+    {
+      "id": "procedure-16",
+      "order": 16,
+      "name": "Đăng ký đất đai",
+      "group": "land",
+      "icon": "map",
+      "tone": "amber",
+      "keywords": [],
+      "url": "https://dichvucong.gov.vn/tim-kiem-thu-tuc-hanh-chinh?formalityId=019d2bfa-8678-770b-8917-1872078767cd&formalityCaseId=019db5d6-20e7-734e-931f-cef4ff956f81"
+    },
+    {
+      "id": "procedure-17",
+      "order": 17,
+      "name": "Chứng thực hợp đồng",
+      "group": "certification",
+      "icon": "handshake",
+      "tone": "red",
+      "keywords": [],
+      "url": "https://dichvucong.gov.vn/tim-kiem-thu-tuc-hanh-chinh?formalityId=019d2bfd-8e59-72ab-ae1a-a2985865d253&formalityCaseId=019db071-5310-75d8-a000-cb908a01be02"
+    },
+    {
+      "id": "procedure-18",
+      "order": 18,
+      "name": "Chứng thực di sản",
+      "group": "certification",
+      "icon": "files",
+      "tone": "red",
+      "keywords": [],
+      "url": "https://dichvucong.gov.vn/tim-kiem-thu-tuc-hanh-chinh?formalityId=019d2bfd-9daf-70da-8f48-223498332346&formalityCaseId=019e8cd2-ea69-723e-826c-ce7b795e5dda"
+    },
+    {
+      "id": "procedure-19",
+      "order": 19,
+      "name": "Từ chối nhận di sản",
+      "group": "certification",
+      "icon": "files",
+      "tone": "red",
+      "keywords": [],
+      "url": "https://dichvucong.gov.vn/tim-kiem-thu-tuc-hanh-chinh?formalityId=019d2bfd-95e6-7578-ba2d-d1b4373cd174&formalityCaseId=019db06d-9cb0-71c9-a933-c91345883110"
+    },
+    {
+      "id": "procedure-20",
+      "order": 20,
+      "name": "chuyển mục đích đất",
+      "group": "land",
+      "icon": "map",
+      "tone": "amber",
+      "keywords": [],
+      "url": "https://dichvucong.gov.vn/tim-kiem-thu-tuc-hanh-chinh?formalityId=019d2bfa-867b-703e-a311-18fc1df76fc8&formalityCaseId=019db5cc-268b-74fa-b56d-659369f3f901"
+    }
+  ]
+}

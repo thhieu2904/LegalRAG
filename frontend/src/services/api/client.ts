@@ -8,7 +8,7 @@ import { API_TIMEOUT, API_HEADERS } from '@/constants';
 /**
  * Admin Service Base URL
  */
-const ADMIN_SERVICE_URL = import.meta.env.VITE_ADMIN_SERVICE_URL || 'http://localhost:8001';
+export const ADMIN_SERVICE_URL = import.meta.env.VITE_ADMIN_SERVICE_URL || 'http://localhost:8001';
 
 /**
  * Query Service Base URL (separate from admin service)

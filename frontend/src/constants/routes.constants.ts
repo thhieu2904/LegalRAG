@@ -7,6 +7,7 @@ export const ROUTES = {
   PUBLIC_SERVICES: '/hanh-chinh-cong',
   CHAT: '/chat',
   DOSSIER_LOOKUP: '/kiem-tra-ho-so',
+  IDLE_SCREEN: '/man-cho',
   ADMIN: '/admin',
   NOT_FOUND: '*',
 } as const;

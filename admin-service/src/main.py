@@ -28,6 +28,7 @@ from .routers import user_forms
 from .routers import form_templates
 from .routers import auth
 from .routers.cleanup import install_cleanup
+from .idle.router import install_idle_screen
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
@@ -217,6 +218,7 @@ app.include_router(user_forms.router)
 app.include_router(form_templates.router)
 app.include_router(auth.router)
 install_cleanup(app, get_db_connection, STORAGE_SERVICE_URL, FORM_SERVICE_URL)
+install_idle_screen(app, get_db_connection, STORAGE_SERVICE_URL)
 
 app.add_middleware(
     CORSMiddleware,

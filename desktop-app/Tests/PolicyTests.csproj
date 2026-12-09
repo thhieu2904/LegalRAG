@@ -12,5 +12,7 @@
     <Compile Include="..\CleanupFiles.cs" Link="CleanupFiles.cs" />
     <Compile Include="..\CleanupLedger.cs" Link="CleanupLedger.cs" />
     <Compile Include="..\CleanupAgent.cs" Link="CleanupAgent.cs" />
+    <Compile Include="..\IdlePolicy.cs" Link="IdlePolicy.cs" />
+    <Compile Include="..\IdleSettingsSource.cs" Link="IdleSettingsSource.cs" />
   </ItemGroup>
 </Project>

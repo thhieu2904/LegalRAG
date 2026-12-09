@@ -1,0 +1,87 @@
+using System.Text.Json;
+
+namespace HccLongPhu;
+
+/// <summary>Idle-screen timing from admin-service (page "Màn chờ"). Minutes are what the admin types.</summary>
+internal sealed record IdleSettings(bool Enabled, int IdleMinutes, int AskSeconds)
+{
+    // Same defaults as admin-service before the admin first saves.
+    public static readonly IdleSettings Default = new(true, 2, 20);
+    public static readonly IdleSettings Off = new(false, 2, 20);
+
+    public TimeSpan IdleAfter => TimeSpan.FromMinutes(IdleMinutes);
+    public TimeSpan AskFor => TimeSpan.FromSeconds(AskSeconds);
+
+    /// <summary>Reads GET /idle-screen/config. Returns null for anything unexpected.</summary>
+    public static IdleSettings? Parse(string json)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            if (document.RootElement.ValueKind != JsonValueKind.Object ||
+                !document.RootElement.TryGetProperty("config", out var config) || config.ValueKind != JsonValueKind.Object)
+                return null;
+            if (!config.TryGetProperty("enabled", out var enabled) || enabled.ValueKind is not (JsonValueKind.True or JsonValueKind.False) ||
+                !config.TryGetProperty("idle_minutes", out var minutes) || minutes.ValueKind != JsonValueKind.Number ||
+                !minutes.TryGetInt32(out var idleMinutes) ||
+                !config.TryGetProperty("ask_seconds", out var seconds) || seconds.ValueKind != JsonValueKind.Number ||
+                !seconds.TryGetInt32(out var askSeconds))
+                return null;
+            return new(enabled.GetBoolean(), Math.Clamp(idleMinutes, 1, 120), Math.Clamp(askSeconds, 10, 120));
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+}
+
+internal enum IdleState { Active, Asking, Idle }
+
+internal enum IdleAction { None, Ask, CancelAsk, ShowIdle, ExitIdle }
+
+/// <summary>
+/// Active → (no input for IdleAfter) → Asking "Bạn còn đang sử dụng?" → (no input for AskFor) → Idle.
+/// Any input while Asking returns to Active; any input while Idle exits the idle screen.
+/// Input is the system's last-input stamp (GetLastInputInfo), so touches in every WebView2 count.
+/// </summary>
+internal sealed class IdleMonitor
+{
+    private uint stateInput;
+    private TimeSpan askStarted;
+
+    public IdleState State { get; private set; } = IdleState.Active;
+
+    /// <param name="sinceInput">Time since the last input.</param>
+    /// <param name="inputStamp">Opaque stamp of the last input. A new value means new input.</param>
+    /// <param name="now">Monotonic clock.</param>
+    /// <param name="blocked">A modal window (Save dialog, message) is open: do not start asking.</param>
+    public IdleAction Update(TimeSpan sinceInput, uint inputStamp, TimeSpan now, IdleSettings settings, bool blocked = false)
+    {
+        switch (State)
+        {
+            case IdleState.Active:
+                if (!settings.Enabled || blocked || sinceInput < settings.IdleAfter) return IdleAction.None;
+                State = IdleState.Asking;
+                stateInput = inputStamp;
+                askStarted = now;
+                return IdleAction.Ask;
+            case IdleState.Asking:
+                if (inputStamp != stateInput || !settings.Enabled)
+                {
+                    State = IdleState.Active;
+                    return IdleAction.CancelAsk;
+                }
+                if (now - askStarted < settings.AskFor) return IdleAction.None;
+                State = IdleState.Idle;
+                return IdleAction.ShowIdle;
+            default:
+                if (inputStamp == stateInput) return IdleAction.None;
+                State = IdleState.Active;
+                return IdleAction.ExitIdle;
+        }
+    }
+
+    public int SecondsLeft(TimeSpan now, IdleSettings settings) =>
+        State == IdleState.Asking ? Math.Max(0, (int)Math.Ceiling((settings.AskFor - (now - askStarted)).TotalSeconds)) : 0;
+}

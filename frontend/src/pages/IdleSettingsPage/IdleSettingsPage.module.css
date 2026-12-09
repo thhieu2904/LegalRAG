@@ -1,0 +1,27 @@
+/* Functional layout only; visual polish comes later. Matches CleanupPage's look. */
+.page { width: 100%; max-width: 1100px; margin: 0 auto; color: #18243a; overflow-wrap: anywhere; }
+.page h1 { font-size: clamp(1.55rem, 2.6vw, 2.25rem); margin: 0; }
+.page h2 { font-size: 1.2rem; margin: 0 0 .75rem; }
+.header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem; margin-bottom: 1rem; }
+.actions, .row { display: flex; align-items: end; flex-wrap: wrap; gap: .6rem; }
+.row { margin: .6rem 0; }
+.section { margin-bottom: 1rem; padding: clamp(.9rem, 2vw, 1.4rem); background: #fff; border: 1px solid #dfe6ee; border-radius: 12px; }
+.field { display: grid; gap: .28rem; flex: 1 1 220px; min-width: 0; font-weight: 600; }
+.field small, .hint { font-weight: 400; color: #5d6b7f; }
+.field input, .field select, .field textarea { font: inherit; font-weight: 400; padding: .45rem .6rem; border: 1px solid #c9d3de; border-radius: 8px; min-height: 38px; }
+.check { display: inline-flex; align-items: center; gap: .45rem; min-height: 38px; }
+.check input { width: 20px; height: 20px; }
+.page button, .primary, .secondary { font: inherit; min-height: 38px; padding: .4rem .9rem; border-radius: 8px; border: 1px solid #c9d3de; background: #fff; color: #18243a; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+.page button:disabled { opacity: .55; cursor: default; }
+.page .primary { background: #9b1e2b; border-color: #9b1e2b; color: #fff; font-weight: 600; }
+.page .danger { color: #9b1e2b; }
+.notice, .error { padding: .6rem .9rem; border-radius: 8px; background: #eef7ef; color: #1d5b2a; }
+.error { background: #fdecee; color: #9b1e2b; }
+.slides { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.slide { padding: .8rem 1rem; border: 1px solid #dfe6ee; border-radius: 10px; background: #fafbfc; }
+.slideHead { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+.details summary { cursor: pointer; padding: .3rem 0; }
+.procedures { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .2rem .8rem; }
+.tableWrap { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; }
+.table th, .table td { text-align: left; padding: .5rem; border-bottom: 1px solid #e6ebf1; }
