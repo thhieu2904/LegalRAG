@@ -49,6 +49,8 @@ class IdleDatabase:
 
     def save_config(self, version, config, video_ids=()):
         with self.transaction() as cursor:
+            # Serializes with delete_video, also before the first save (no row to lock yet).
+            cursor.execute('SELECT pg_advisory_xact_lock(746280402)')
             if video_ids:
                 # FOR SHARE blocks a concurrent delete of a video this save starts to use.
                 cursor.execute('SELECT id FROM idle_videos WHERE id = ANY(%s) FOR SHARE', (list(video_ids),))
@@ -95,8 +97,9 @@ class IdleDatabase:
     def delete_video(self, video_id):
         """Deletes the row unless a saved slide still uses it. Returns the row, or None if missing."""
         with self.transaction() as cursor:
-            # Lock the settings row so a concurrent save cannot start using the video.
-            cursor.execute('SELECT config FROM idle_screen_settings FOR UPDATE')
+            # Same lock as save_config, so a concurrent save cannot start using the video.
+            cursor.execute('SELECT pg_advisory_xact_lock(746280402)')
+            cursor.execute('SELECT config FROM idle_screen_settings')
             row = cursor.fetchone()
             used = row and any(slide.get('kind') == 'video' and slide.get('video_id') == video_id
                                for slide in row['config'].get('slides', []))
