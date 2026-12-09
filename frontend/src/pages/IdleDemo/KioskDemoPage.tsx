@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, BookOpen, FileSearch, Home, Landmark, MessageSquareText, RotateCw } from 'lucide-react';
 import { IdleScreen } from './IdleScreen';
-import { isDemoConfigKey, loadConfig, PORTAL_PATH } from './idleConfig';
+import { formatDuration, isDemoConfigKey, loadConfig, PORTAL_PATH } from './idleConfig';
 import styles from './KioskDemoPage.module.css';
 
 // Simulates the Windows app (C# WinForms + WebView2): its native tab row, toolbar and the
@@ -26,7 +26,14 @@ function wipeSession() {
   } catch { /* ignore */ }
 }
 
-export default function KioskDemoPage() {
+interface KioskProps {
+  /** Standalone HTML build: screenshots of the real pages instead of live iframes. */
+  tabImages?: Partial<Record<number, string>>;
+  previewImages?: Record<string, string>;
+  onOpenAdmin?: () => void;
+}
+
+export default function KioskDemoPage({ tabImages, previewImages, onOpenAdmin }: KioskProps = {}) {
   const [config, setConfig] = useState(loadConfig);
   const [tab, setTab] = useState(0);
   const [opened, setOpened] = useState<boolean[]>([true, false, false, false]);
@@ -111,15 +118,19 @@ export default function KioskDemoPage() {
         <button type="button" className={styles.tool}><Home size={16} aria-hidden="true" />Trang đầu</button>
         <button type="button" className={styles.tool}><RotateCw size={16} aria-hidden="true" />Tải lại</button>
         <div className={styles.demoBar}>
-          <span>Demo · {config.enabled ? `hỏi "còn dùng không" sau ${untilAsk} giây không chạm` : 'màn chờ đang tắt'}</span>
+          <span>Demo · {config.enabled ? `không chạm thêm ${formatDuration(untilAsk)} sẽ hỏi "còn dùng không"` : 'màn chờ đang tắt'}</span>
           <button type="button" className={styles.demoButton} onClick={goIdle}>Vào màn chờ ngay</button>
-          <a className={styles.demoLink} href="/demo/admin-man-cho" target="_blank" rel="noreferrer">Cấu hình màn chờ</a>
+          {onOpenAdmin
+            ? <button type="button" className={styles.demoLinkButton} onClick={onOpenAdmin}>Cấu hình màn chờ</button>
+            : <a className={styles.demoLink} href="/demo/admin-man-cho" target="_blank" rel="noreferrer">Cấu hình màn chờ</a>}
         </div>
       </div>
       <div className={styles.content}>
         {TABS.map((t, i) => opened[i] && (
           <div key={`${t.name}-${session}`} className={styles.pane} hidden={tab !== i}>
-            {t.src ? (
+            {tabImages?.[i] ? (
+              <div className={styles.shot}><img src={tabImages[i]} alt={`Ảnh chụp trang ${t.name}`} /></div>
+            ) : t.src && !tabImages ? (
               <iframe className={styles.frame} src={t.src} title={t.name}
                 onLoad={(e) => watchFrame(e.currentTarget)} />
             ) : (
@@ -150,7 +161,7 @@ export default function KioskDemoPage() {
 
       {phase === 'idle' && (
         <div className={styles.idleLayer}>
-          <IdleScreen config={config} onExit={exitIdle} />
+          <IdleScreen config={config} onExit={exitIdle} previewImages={previewImages} />
         </div>
       )}
     </div>

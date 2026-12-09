@@ -65,11 +65,13 @@ interface Props {
   onExit?: () => void;
   /** Admin preview: arrows to move between slides, taps do nothing. */
   preview?: boolean;
+  /** Standalone HTML build: screenshots used in place of live pages (previewPath -> image URL). */
+  previewImages?: Record<string, string>;
 }
 
 const TICK = 250;
 
-export function IdleScreen({ config, onExit, preview = false }: Props) {
+export function IdleScreen({ config, onExit, preview = false, previewImages }: Props) {
   const frames = useMemo(() => buildFrames(config.slides), [config.slides]);
   const [index, setIndex] = useState(0);
   const [elapsed, setElapsed] = useState(0);
@@ -155,9 +157,9 @@ export function IdleScreen({ config, onExit, preview = false }: Props) {
           onEnded={() => go(1)}
         />
       )}
-      {frame?.kind === 'feature' && <FeatureFrame key={`${frame.key}-${cycle}`} slide={frame.slide} />}
+      {frame?.kind === 'feature' && <FeatureFrame key={`${frame.key}-${cycle}`} slide={frame.slide} image={previewImages?.[frame.slide.previewPath]} />}
 
-      <footer className={`${styles.footer} ${frame?.kind !== 'qr' ? styles.footerDark : ''}`}>
+      <footer className={`${styles.footer} ${frame?.kind === 'video' ? styles.footerDark : ''}`}>
         <span className={styles.footerNote}>{frame?.kind === 'qr' ? `${frame.items.length} thủ tục · trang ${frame.page}/${frame.pages}` : ''}</span>
         <div className={styles.dots} aria-label={`Slide ${index + 1} trên ${frames.length}`}>
           {preview && <button type="button" className={styles.navButton} aria-label="Slide trước" onClick={() => go(-1)}><ChevronLeft size={22} /></button>}
@@ -297,7 +299,7 @@ function VideoFrame({ videoId, title, sound, paused, onTime, onEnded }: VideoPro
 const FEATURE_ICONS = { chat: MessageSquareText, portal: BookOpen, dvc: Landmark, lookup: FileSearch, form: PenLine };
 const POINT_ICONS = [Mic, PenLine, BookOpen];
 
-function FeatureFrame({ slide }: { slide: FeatureSlide }) {
+function FeatureFrame({ slide, image }: { slide: FeatureSlide; image?: string }) {
   const Icon = FEATURE_ICONS[slide.icon] ?? MessageSquareText;
   const windowRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.6);
@@ -311,19 +313,24 @@ function FeatureFrame({ slide }: { slide: FeatureSlide }) {
   return (
     <section className={styles.featureFrame}>
       <div className={styles.featureText}>
-        <span className={styles.featureIcon}><Icon size={40} aria-hidden="true" /></span>
+        <span className={styles.featureEyebrow}>
+          <span className={styles.featureIcon}><Icon size={28} aria-hidden="true" /></span>
+          Tiện ích tại kiosk
+        </span>
         <h1 className={styles.featureTitle}>{slide.title}</h1>
         <p className={styles.featureDesc}>{slide.description}</p>
         <ul className={styles.featurePoints}>
           {slide.points.filter(Boolean).map((point, i) => {
             const PointIcon = POINT_ICONS[i % POINT_ICONS.length] ?? BookOpen;
-            return <li key={point}><PointIcon size={26} aria-hidden="true" />{point}</li>;
+            return <li key={point}><PointIcon size={24} aria-hidden="true" />{point}</li>;
           })}
         </ul>
         <span className={styles.featureTab}>Có ở tab <strong>{slide.tabName}</strong> trên màn hình chính</span>
       </div>
       <div className={styles.featureVisual}>
-        {slide.previewPath ? (
+        {slide.previewPath && image ? (
+          <div className={styles.previewWindow}><img className={styles.previewImage} src={image} alt="" /></div>
+        ) : slide.previewPath ? (
           <div ref={windowRef} className={styles.previewWindow} style={{ ['--preview-scale' as string]: scale }}>
             <iframe className={styles.previewFrame} src={slide.previewPath} title={`Xem trước ${slide.tabName}`} tabIndex={-1} aria-hidden="true" />
           </div>

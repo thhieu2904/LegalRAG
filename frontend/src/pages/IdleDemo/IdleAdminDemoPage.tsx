@@ -31,7 +31,13 @@ function slideSummary(slide: Slide, videos: StoredVideo[]): { detail: string; ti
   return { detail: slide.description, time: `${slide.seconds} giây` };
 }
 
-export default function IdleAdminDemoPage() {
+interface AdminProps {
+  /** Standalone HTML build: switch views in-page instead of opening routes. */
+  onOpenPreview?: () => void;
+  onOpenKiosk?: () => void;
+}
+
+export default function IdleAdminDemoPage({ onOpenPreview, onOpenKiosk }: AdminProps = {}) {
   const [config, setConfig] = useState<IdleConfig>(loadConfig);
   const [saved, setSaved] = useState<IdleConfig>(loadConfig);
   const [videos, setVideos] = useState<StoredVideo[]>([]);
@@ -109,8 +115,12 @@ export default function IdleAdminDemoPage() {
           <p className={styles.lead}>Hiện khi không ai chạm vào kiosk. Bản demo lưu trong trình duyệt này, chưa gửi lên máy chủ.</p>
         </div>
         <div className={styles.actions}>
-          <a className={styles.linkButton} href="/demo/man-cho" target="_blank" rel="noreferrer">Xem trước toàn màn hình</a>
-          <a className={styles.linkButton} href="/demo/kiosk" target="_blank" rel="noreferrer">Mở kiosk demo</a>
+          {onOpenPreview
+            ? <button type="button" onClick={onOpenPreview}>Xem trước toàn màn hình</button>
+            : <a className={styles.linkButton} href="/demo/man-cho" target="_blank" rel="noreferrer">Xem trước toàn màn hình</a>}
+          {onOpenKiosk
+            ? <button type="button" onClick={onOpenKiosk}>Mở kiosk demo</button>
+            : <a className={styles.linkButton} href="/demo/kiosk" target="_blank" rel="noreferrer">Mở kiosk demo</a>}
           <button type="button" className={styles.primary} disabled={!dirty} onClick={save}>Lưu thay đổi</button>
         </div>
       </div>
@@ -124,8 +134,8 @@ export default function IdleAdminDemoPage() {
           </label>
         </div>
         <div className={styles.fields}>
-          <NumberField label="Vào màn chờ sau khi không chạm" unit="giây" value={config.idleSeconds} min={10} onChange={(v) => patch({ idleSeconds: v })}
-            hint="Đề xuất 120 giây. Đặt 20 giây để thử demo nhanh." />
+          <NumberField label="Vào màn chờ sau khi không chạm" unit="phút" value={config.idleSeconds / 60} min={0.5} step={0.5}
+            onChange={(v) => patch({ idleSeconds: Math.round(v * 60) })} hint="Đề xuất 2 phút. Đặt 0,5 phút để thử nhanh." />
           <NumberField label='Hộp "Bạn còn đang sử dụng?" đếm' unit="giây" value={config.askSeconds} min={5} onChange={(v) => patch({ askSeconds: v })} />
           <NumberField label='Thanh "Chạm để bắt đầu" hiện trong' unit="giây" value={config.hintSeconds} min={3} onChange={(v) => patch({ hintSeconds: v })} />
         </div>
@@ -203,12 +213,12 @@ export default function IdleAdminDemoPage() {
   );
 }
 
-function NumberField({ label, unit, value, min, onChange, hint }: { label: string; unit: string; value: number; min: number; onChange: (v: number) => void; hint?: string }) {
+function NumberField({ label, unit, value, min, step = 1, onChange, hint }: { label: string; unit: string; value: number; min: number; step?: number; onChange: (v: number) => void; hint?: string }) {
   return (
     <label className={styles.field}>
       {label}
       <span className={styles.unitInput}>
-        <input type="number" min={min} value={value} onChange={(e) => onChange(Math.max(min, Number(e.target.value) || min))} />
+        <input type="number" min={min} step={step} value={value} onChange={(e) => onChange(Math.max(min, Number(e.target.value) || min))} />
         <span>{unit}</span>
       </span>
       {hint && <small>{hint}</small>}
