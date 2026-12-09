@@ -53,7 +53,7 @@
 /* ---- Footer ---- */
 .footer { position: relative; z-index: 2; margin-top: auto; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 14px clamp(24px, 3.4vw, 64px) 18px; font-size: 1rem; color: var(--muted); }
 .footer > :last-child { text-align: right; }
-.footerDark { position: absolute; inset: auto 0 0; color: #e9edf2; background: linear-gradient(rgba(17, 22, 29, 0), rgba(17, 22, 29, .75)); }
+.footerDark { position: absolute; inset: auto 0 0; color: #e9edf2; }
 .footerNote { font-size: clamp(.95rem, 1.5vh, 1.1rem); }
 .dots { display: flex; align-items: center; gap: 8px; }
 .dot, .dotActive { height: 10px; border-radius: 5px; background: #c9ced6; width: 10px; }
@@ -61,23 +61,10 @@
 .footerDark .dotActive { background: var(--accent); }
 .navButton { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); background: #fff; color: var(--ink); cursor: pointer; }
 
-/* ---- Tap-again bar: big, over the header strip so it never hides a code or its name ---- */
-.hintBar {
-  position: absolute; left: clamp(24px, 3.4vw, 64px); right: clamp(24px, 3.4vw, 64px); top: 16px; z-index: 5;
-  display: flex; align-items: center; gap: 24px; padding: 22px 32px; min-height: 112px;
-  font: inherit; text-align: left; color: #fff; background: var(--brand); border: 0; border-radius: 24px;
-  box-shadow: 0 16px 40px rgba(32, 41, 54, .32); cursor: pointer; animation: rise .2s ease-out;
-}
-.hintText { display: flex; flex-direction: column; gap: 4px; flex: 1; }
-.hintText strong { font-size: clamp(1.5rem, 2.8vh, 2rem); }
-.hintText span { font-size: clamp(1rem, 1.7vh, 1.2rem); opacity: .92; }
-.hintCount { width: 72px; height: 72px; flex-shrink: 0; border-radius: 50%; border: 5px solid rgba(255, 255, 255, .35); border-top-color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 1.8rem; font-weight: 700; }
-@keyframes rise { from { transform: translateY(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
-
-/* ---- Video ---- */
-.videoFrame { position: absolute; inset: 0; background: #11161d; }
-.video { width: 100%; height: 100%; object-fit: contain; background: #000; }
-.videoHeader { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 16px; padding: 28px clamp(24px, 3.4vw, 64px) 40px; color: #fff; background: linear-gradient(rgba(17, 22, 29, .85), rgba(17, 22, 29, 0)); }
+/* ---- Video: header strip above, footer strip below, so nothing covers the picture ---- */
+.videoFrame { position: absolute; inset: 0; display: flex; flex-direction: column; padding-bottom: 64px; background: #11161d; }
+.video { flex: 1; min-height: 0; width: 100%; object-fit: contain; background: #11161d; }
+.videoHeader { display: flex; align-items: center; gap: 16px; padding: 22px clamp(24px, 3.4vw, 64px) 18px; color: #fff; }
 .videoTitle { margin: 0; color: #fff; font-size: clamp(1.4rem, 2.8vh, 2rem); font-weight: 700; }
 .mutedTag { padding: 8px 16px; border-radius: 999px; background: rgba(255, 255, 255, .14); font-size: .95rem; }
 

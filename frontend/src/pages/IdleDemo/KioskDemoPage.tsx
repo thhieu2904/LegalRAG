@@ -16,7 +16,7 @@ const TABS = [
 
 const ACTIVITY = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'] as const;
 
-type Phase = 'using' | 'asking' | 'idle';
+type Phase = 'using' | 'asking' | 'idle' | 'leaving';
 
 /** What the real app does through WebView2 (clear cookies, storage, cache of all 4 profiles). */
 function wipeSession() {
@@ -31,17 +31,20 @@ interface KioskProps {
   tabImages?: Partial<Record<number, string>>;
   previewImages?: Record<string, string>;
   onOpenAdmin?: () => void;
+  /** Demo-only strip (countdown, "go idle now", admin link). Off in the review file. */
+  demoControls?: boolean;
 }
 
-export default function KioskDemoPage({ tabImages, previewImages, onOpenAdmin }: KioskProps = {}) {
+export default function KioskDemoPage({ tabImages, previewImages, onOpenAdmin, demoControls = true }: KioskProps = {}) {
   const [config, setConfig] = useState(loadConfig);
   const [tab, setTab] = useState(0);
   const [opened, setOpened] = useState<boolean[]>([true, false, false, false]);
   const [session, setSession] = useState(0);
-  const [phase, setPhase] = useState<Phase>('using');
+  // Opens as if the previous person just walked away: countdown first, then the idle screen.
+  const [phase, setPhase] = useState<Phase>('asking');
   const [now, setNow] = useState(() => Date.now());
   const lastActivity = useRef(Date.now());
-  const askStarted = useRef(0);
+  const askStarted = useRef(Date.now());
 
   // Admin edits in another tab show up here without a reload.
   useEffect(() => {
@@ -90,7 +93,12 @@ export default function KioskDemoPage({ tabImages, previewImages, onOpenAdmin }:
   }, [config, phase, goIdle]);
 
   const keepUsing = () => { markActive(); setPhase('using'); };
-  const exitIdle = () => { markActive(); setPhase('using'); };
+  // The idle layer fades out and keeps catching the same tap, so it never lands on a button below.
+  const exitIdle = () => {
+    markActive();
+    setPhase('leaving');
+    window.setTimeout(() => setPhase((p) => (p === 'leaving' ? 'using' : p)), 350);
+  };
 
   const selectTab = (i: number) => {
     setTab(i);
@@ -117,13 +125,15 @@ export default function KioskDemoPage({ tabImages, previewImages, onOpenAdmin }:
         <button type="button" className={styles.tool}><ArrowLeft size={16} aria-hidden="true" />Quay lại</button>
         <button type="button" className={styles.tool}><Home size={16} aria-hidden="true" />Trang đầu</button>
         <button type="button" className={styles.tool}><RotateCw size={16} aria-hidden="true" />Tải lại</button>
-        <div className={styles.demoBar}>
-          <span>Demo · {config.enabled ? `không chạm thêm ${formatDuration(untilAsk)} sẽ hỏi "còn dùng không"` : 'màn chờ đang tắt'}</span>
-          <button type="button" className={styles.demoButton} onClick={goIdle}>Vào màn chờ ngay</button>
-          {onOpenAdmin
-            ? <button type="button" className={styles.demoLinkButton} onClick={onOpenAdmin}>Cấu hình màn chờ</button>
-            : <a className={styles.demoLink} href="/demo/admin-man-cho" target="_blank" rel="noreferrer">Cấu hình màn chờ</a>}
-        </div>
+        {demoControls && (
+          <div className={styles.demoBar}>
+            <span>Demo · {config.enabled ? `không chạm thêm ${formatDuration(untilAsk)} sẽ hỏi "còn dùng không"` : 'màn chờ đang tắt'}</span>
+            <button type="button" className={styles.demoButton} onClick={goIdle}>Vào màn chờ ngay</button>
+            {onOpenAdmin
+              ? <button type="button" className={styles.demoLinkButton} onClick={onOpenAdmin}>Cấu hình màn chờ</button>
+              : <a className={styles.demoLink} href="/demo/admin-man-cho" target="_blank" rel="noreferrer">Cấu hình màn chờ</a>}
+          </div>
+        )}
       </div>
       <div className={styles.content}>
         {TABS.map((t, i) => opened[i] && (
@@ -137,7 +147,7 @@ export default function KioskDemoPage({ tabImages, previewImages, onOpenAdmin }:
               <div className={styles.external}>
                 <t.icon size={56} aria-hidden="true" />
                 <h2>{t.name}</h2>
-                <p>Trong app thật, tab này mở trang <strong>{'site' in t ? t.site : ''}</strong>. Trang đó không cho nhúng vào web, nên bản demo chỉ để chỗ trống.</p>
+                <p>{'site' in t ? t.site : ''}</p>
               </div>
             )}
           </div>
@@ -159,8 +169,8 @@ export default function KioskDemoPage({ tabImages, previewImages, onOpenAdmin }:
         </div>
       )}
 
-      {phase === 'idle' && (
-        <div className={styles.idleLayer}>
+      {(phase === 'idle' || phase === 'leaving') && (
+        <div className={phase === 'leaving' ? styles.idleLeaving : styles.idleLayer}>
           <IdleScreen config={config} onExit={exitIdle} previewImages={previewImages} />
         </div>
       )}

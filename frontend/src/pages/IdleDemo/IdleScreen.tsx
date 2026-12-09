@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
-import { BookOpen, ChevronLeft, ChevronRight, FileSearch, Hand, Landmark, MessageSquareText, Mic, PenLine, Smartphone } from 'lucide-react';
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { BookOpen, ChevronLeft, ChevronRight, FileSearch, Landmark, MessageSquareText, Mic, PenLine, Smartphone } from 'lucide-react';
 import { PROCEDURE_GROUPS, PROCEDURES } from './procedures';
 import type { Procedure } from './procedures';
 import type { FeatureSlide, IdleConfig, QrLayout, Slide } from './idleConfig';
-import { getVideo } from './idleConfig';
+import { getVideo, videoSource } from './idleConfig';
 import { QrCode } from './QrCode';
 import styles from './IdleScreen.module.css';
 
@@ -61,7 +61,7 @@ function frameSeconds(frame: Frame): number {
 
 interface Props {
   config: IdleConfig;
-  /** Kiosk mode: called after the second, deliberate tap. */
+  /** Kiosk mode: any tap, click or key opens the app. */
   onExit?: () => void;
   /** Admin preview: arrows to move between slides, taps do nothing. */
   preview?: boolean;
@@ -75,10 +75,8 @@ export function IdleScreen({ config, onExit, preview = false, previewImages }: P
   const frames = useMemo(() => buildFrames(config.slides), [config.slides]);
   const [index, setIndex] = useState(0);
   const [elapsed, setElapsed] = useState(0);
-  const [hintLeft, setHintLeft] = useState(0);
   const [videoLength, setVideoLength] = useState(0);
   const [cycle, setCycle] = useState(0);
-  const hint = hintLeft > 0;
   const frame = frames.length ? frames[index % frames.length] : undefined;
   const duration = frame ? (frame.kind === 'video' && !Number.isFinite(frameSeconds(frame)) ? videoLength : frameSeconds(frame)) : 0;
 
@@ -89,13 +87,12 @@ export function IdleScreen({ config, onExit, preview = false, previewImages }: P
     setIndex((i) => (frames.length ? (i + step + frames.length) % frames.length : 0));
   }, [frames.length]);
 
-  // Slide clock. Paused while the "tap again" bar is up so a person scanning keeps the page.
+  // Slide clock. Video frames take their clock from the player instead.
   useEffect(() => {
-    // Video frames take their clock from the player instead.
-    if (!frame || hint || frame.kind === 'video') return;
+    if (!frame || frame.kind === 'video') return;
     const timer = window.setInterval(() => setElapsed((e) => e + TICK / 1000), TICK);
     return () => window.clearInterval(timer);
-  }, [frame, hint]);
+  }, [frame]);
 
   useEffect(() => {
     if (!frame) return;
@@ -103,28 +100,11 @@ export function IdleScreen({ config, onExit, preview = false, previewImages }: P
     if (Number.isFinite(limit) && elapsed >= limit) go(1);
   }, [elapsed, frame, go]);
 
-  useEffect(() => {
-    if (!hint) return;
-    const timer = window.setTimeout(() => setHintLeft((s) => s - 1), 1000);
-    return () => window.clearTimeout(timer);
-  }, [hint, hintLeft]);
-
-  const showHint = () => setHintLeft(config.hintSeconds);
-
-  const onPointerDown = (event: ReactPointerEvent) => {
-    if (preview) return;
-    if ((event.target as HTMLElement).closest('[data-idle-start]')) return;
-    showHint();
-  };
-
+  const onPointerDown = () => { if (!preview) onExit?.(); };
   const onKeyDown = (event: ReactKeyboardEvent) => {
     if (preview) return;
-    if (hint && (event.key === 'Enter' || event.key === ' ')) {
-      event.preventDefault();
-      onExit?.();
-      return;
-    }
-    showHint();
+    event.preventDefault();
+    onExit?.();
   };
 
   const rootRef = useRef<HTMLDivElement>(null);
@@ -152,7 +132,6 @@ export function IdleScreen({ config, onExit, preview = false, previewImages }: P
           videoId={frame.slide.videoId!}
           title={frame.slide.title}
           sound={frame.slide.sound}
-          paused={hint}
           onTime={(t, d) => { setElapsed(t); setVideoLength(d); }}
           onEnded={() => go(1)}
         />
@@ -169,16 +148,6 @@ export function IdleScreen({ config, onExit, preview = false, previewImages }: P
         <span className={styles.footerNote}>Chạm màn hình để bắt đầu sử dụng</span>
       </footer>
 
-      {hint && (
-        <button type="button" data-idle-start className={styles.hintBar} onClick={() => onExit?.()}>
-          <Hand size={44} aria-hidden="true" />
-          <span className={styles.hintText}>
-            <strong>Chạm vào đây để bắt đầu sử dụng</strong>
-            <span>Màn hình đang dừng lại để bạn quét mã. Không chạm thì sẽ tiếp tục sau {hintLeft} giây.</span>
-          </span>
-          <span className={styles.hintCount} aria-hidden="true">{hintLeft}</span>
-        </button>
-      )}
     </div>
   );
 }
@@ -240,39 +209,46 @@ interface VideoProps {
   videoId: string;
   title: string;
   sound: boolean;
-  paused: boolean;
   onTime: (time: number, duration: number) => void;
   onEnded: () => void;
 }
 
-function VideoFrame({ videoId, title, sound, paused, onTime, onEnded }: VideoProps) {
+function VideoFrame({ videoId, title, sound, onTime, onEnded }: VideoProps) {
   const ref = useRef<HTMLVideoElement>(null);
   const [src, setSrc] = useState<string>();
   const [muted, setMuted] = useState(!sound);
 
   useEffect(() => {
-    let url: string | undefined;
+    let revoke: (() => void) | undefined;
     let alive = true;
     void getVideo(videoId).then((video) => {
       if (!alive) return;
       if (!video) { onEnded(); return; }
-      url = URL.createObjectURL(video.blob);
-      setSrc(url);
+      const source = videoSource(video);
+      revoke = source.revoke;
+      setSrc(source.src);
     });
-    return () => { alive = false; if (url) URL.revokeObjectURL(url); };
+    return () => { alive = false; revoke?.(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoId]);
 
   useEffect(() => {
     const video = ref.current;
     if (!video || !src) return;
-    if (paused) { video.pause(); return; }
     // Browsers refuse sound before the first touch; fall back to muted so the slide still plays.
     video.play().catch(() => { setMuted(true); video.muted = true; void video.play().catch(() => undefined); });
-  }, [paused, src]);
+  }, [src]);
 
   return (
     <section className={styles.videoFrame}>
+      <header className={styles.videoHeader}>
+        <img src="/LOGO_HCC.jpg" alt="" className={styles.logoSmall} />
+        <div className={styles.brand}>
+          <span className={styles.eyebrowGold}>Video hướng dẫn</span>
+          <h1 className={styles.videoTitle}>{title}</h1>
+        </div>
+        {muted && <span className={styles.mutedTag}>Đang tắt tiếng</span>}
+      </header>
       {src && (
         <video
           ref={ref}
@@ -284,14 +260,6 @@ function VideoFrame({ videoId, title, sound, paused, onTime, onEnded }: VideoPro
           onEnded={onEnded}
         />
       )}
-      <header className={styles.videoHeader}>
-        <img src="/LOGO_HCC.jpg" alt="" className={styles.logoSmall} />
-        <div className={styles.brand}>
-          <span className={styles.eyebrowGold}>Video hướng dẫn</span>
-          <h1 className={styles.videoTitle}>{title}</h1>
-        </div>
-        {muted && <span className={styles.mutedTag}>Đang tắt tiếng</span>}
-      </header>
     </section>
   );
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { AdminLayout } from '@/layouts';
@@ -18,14 +18,32 @@ const TAB_IMAGES = { 0: portalFull, 2: chatShot };
 
 type View = 'kiosk' | 'admin' | 'preview';
 
+const viewFromHash = (): View => (window.location.hash === '#admin' ? 'admin' : 'kiosk');
+
 export default function StandaloneApp() {
-  const [view, setView] = useState<View>('kiosk');
+  const [view, setView] = useState<View>(viewFromHash);
   // Remount on every switch so each view reads the latest saved config.
   const [visit, setVisit] = useState(0);
-  const open = (next: View) => { setView(next); setVisit((v) => v + 1); };
+  const open = (next: View) => {
+    setView(next);
+    setVisit((v) => v + 1);
+    if (next !== 'preview') history.replaceState(null, '', next === 'admin' ? '#admin' : '#');
+  };
+
+  // The kiosk shows nothing that the real app lacks; reviewers reach the admin page with
+  // #admin at the end of the file's address, or Ctrl+Shift+A.
+  useEffect(() => {
+    const onHash = () => { setView(viewFromHash()); setVisit((v) => v + 1); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'a') { e.preventDefault(); open('admin'); }
+    };
+    window.addEventListener('hashchange', onHash);
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('hashchange', onHash); window.removeEventListener('keydown', onKey); };
+  }, []);
 
   if (view === 'kiosk') {
-    return <KioskDemoPage key={visit} tabImages={TAB_IMAGES} previewImages={PREVIEW_IMAGES} onOpenAdmin={() => open('admin')} />;
+    return <KioskDemoPage key={visit} tabImages={TAB_IMAGES} previewImages={PREVIEW_IMAGES} demoControls={false} />;
   }
   if (view === 'preview') {
     return (

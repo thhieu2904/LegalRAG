@@ -1,3 +1,5 @@
+import sampleVideoUrl from './shots/huong-dan-mau.webm?url';
+
 // Demo-only storage. The real feature keeps this config in admin-service and the
 // videos in MinIO; here everything stays in this browser so the demo needs no backend.
 
@@ -55,11 +57,11 @@ export const PORTAL_PATH = '/__portal/?desktop=1';
 export const DEFAULT_CONFIG: IdleConfig = {
   enabled: true,
   idleSeconds: 120,
-  askSeconds: 30,
+  askSeconds: 20,
   hintSeconds: 10,
   slides: [
     { id: 's-qr', kind: 'qr', enabled: true, title: 'Bảng niêm yết thủ tục', layout: 'groups', seconds: 20, hiddenProcedures: [] },
-    { id: 's-video', kind: 'video', enabled: true, title: 'Video hướng dẫn', videoId: null, maxSeconds: 0, sound: false },
+    { id: 's-video', kind: 'video', enabled: true, title: 'Tra cứu thủ tục và hỏi Chat AI', videoId: 'sample', maxSeconds: 0, sound: false },
     {
       id: 's-chat', kind: 'feature', enabled: true, title: 'Chat AI pháp luật',
       description: 'Hỏi bằng lời nói hoặc gõ chữ. AI trả lời dựa trên văn bản pháp luật và chỉ rõ nguồn trích dẫn.',
@@ -113,8 +115,15 @@ export interface StoredVideo {
   name: string;
   size: number;
   duration: number;
-  blob: Blob;
+  blob?: Blob;
+  /** Built-in sample shipped with the demo (recorded from the real portal and Chat AI). */
+  url?: string;
+  builtin?: boolean;
 }
+
+const BUILTIN_VIDEOS: StoredVideo[] = [
+  { id: 'sample', name: 'Tra cứu thủ tục và hỏi Chat AI (video mẫu)', size: 516_438, duration: 59.7, url: sampleVideoUrl, builtin: true },
+];
 
 const DB_NAME = 'hcc-idle-demo';
 const STORE = 'videos';
@@ -137,8 +146,21 @@ async function run<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) =>
   });
 }
 
-export const listVideos = () => run<StoredVideo[]>('readonly', (s) => s.getAll() as IDBRequest<StoredVideo[]>);
-export const getVideo = (id: string) => run<StoredVideo | undefined>('readonly', (s) => s.get(id) as IDBRequest<StoredVideo | undefined>);
+export async function listVideos(): Promise<StoredVideo[]> {
+  const stored = await run<StoredVideo[]>('readonly', (s) => s.getAll() as IDBRequest<StoredVideo[]>).catch(() => []);
+  return [...BUILTIN_VIDEOS, ...stored];
+}
+
+export async function getVideo(id: string): Promise<StoredVideo | undefined> {
+  return BUILTIN_VIDEOS.find((v) => v.id === id)
+    ?? run<StoredVideo | undefined>('readonly', (s) => s.get(id) as IDBRequest<StoredVideo | undefined>);
+}
+
+export function videoSource(video: StoredVideo): { src: string; revoke?: () => void } {
+  if (video.url) return { src: video.url };
+  const src = URL.createObjectURL(video.blob!);
+  return { src, revoke: () => URL.revokeObjectURL(src) };
+}
 export const putVideo = (video: StoredVideo) => run('readwrite', (s) => s.put(video));
 export const deleteVideo = (id: string) => run('readwrite', (s) => s.delete(id));
 

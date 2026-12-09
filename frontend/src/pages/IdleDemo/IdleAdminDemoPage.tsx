@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, ChevronDown, ChevronUp } from 'lucide-react';
 import { PROCEDURE_GROUPS, PROCEDURES } from './procedures';
 import type { FeatureSlide, IdleConfig, QrSlide, Slide, StoredVideo, VideoSlide } from './idleConfig';
 import {
-  DEFAULT_CONFIG, deleteVideo, formatDuration, listVideos, loadConfig, newId, PORTAL_PATH, putVideo, readDuration, saveConfig,
+  DEFAULT_CONFIG, deleteVideo, formatDuration, listVideos, loadConfig, newId, PORTAL_PATH, putVideo, readDuration, saveConfig, videoSource,
 } from './idleConfig';
 import styles from './IdleAdminDemoPage.module.css';
 
@@ -83,7 +83,7 @@ export default function IdleAdminDemoPage({ onOpenPreview, onOpenKiosk }: AdminP
   };
 
   const renameVideo = async (video: StoredVideo, name: string) => {
-    if (!name.trim()) return;
+    if (!name.trim() || video.builtin) return;
     await putVideo({ ...video, name: name.trim() });
     refreshVideos();
   };
@@ -94,6 +94,7 @@ export default function IdleAdminDemoPage({ onOpenPreview, onOpenKiosk }: AdminP
       setNotice({ text: `Video đang dùng ở slide "${users[0]?.title}". Gỡ khỏi slide trước khi xóa.`, error: true });
       return;
     }
+    if (video.builtin) return;
     await deleteVideo(video.id);
     refreshVideos();
   };
@@ -119,7 +120,7 @@ export default function IdleAdminDemoPage({ onOpenPreview, onOpenKiosk }: AdminP
             ? <button type="button" onClick={onOpenPreview}>Xem trước toàn màn hình</button>
             : <a className={styles.linkButton} href="/demo/man-cho" target="_blank" rel="noreferrer">Xem trước toàn màn hình</a>}
           {onOpenKiosk
-            ? <button type="button" onClick={onOpenKiosk}>Mở kiosk demo</button>
+            ? <button type="button" onClick={onOpenKiosk}>Mở màn hình kiosk</button>
             : <a className={styles.linkButton} href="/demo/kiosk" target="_blank" rel="noreferrer">Mở kiosk demo</a>}
           <button type="button" className={styles.primary} disabled={!dirty} onClick={save}>Lưu thay đổi</button>
         </div>
@@ -137,7 +138,6 @@ export default function IdleAdminDemoPage({ onOpenPreview, onOpenKiosk }: AdminP
           <NumberField label="Vào màn chờ sau khi không chạm" unit="phút" value={config.idleSeconds / 60} min={0.5} step={0.5}
             onChange={(v) => patch({ idleSeconds: Math.round(v * 60) })} hint="Đề xuất 2 phút. Đặt 0,5 phút để thử nhanh." />
           <NumberField label='Hộp "Bạn còn đang sử dụng?" đếm' unit="giây" value={config.askSeconds} min={5} onChange={(v) => patch({ askSeconds: v })} />
-          <NumberField label='Thanh "Chạm để bắt đầu" hiện trong' unit="giây" value={config.hintSeconds} min={3} onChange={(v) => patch({ hintSeconds: v })} />
         </div>
       </section>
 
@@ -318,20 +318,20 @@ function VideoCard({ video, config, onRename, onRemove }: {
   const [url, setUrl] = useState<string>();
   const [name, setName] = useState(video.name);
   useEffect(() => {
-    const u = URL.createObjectURL(video.blob);
-    setUrl(u);
-    return () => URL.revokeObjectURL(u);
-  }, [video.blob]);
+    const source = videoSource(video);
+    setUrl(source.src);
+    return source.revoke;
+  }, [video]);
   const usedIn = config.slides.filter((s) => s.kind === 'video' && s.videoId === video.id).map((s) => s.title);
   return (
     <div className={styles.videoCard}>
       {url && <video src={url} controls preload="metadata" className={styles.videoThumb} />}
       <div className={styles.videoMeta}>
-        <input aria-label="Tên video" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => void onRename(video, name)} />
+        <input aria-label="Tên video" value={name} disabled={video.builtin} onChange={(e) => setName(e.target.value)} onBlur={() => void onRename(video, name)} />
         <span className={styles.muted}>
-          {formatDuration(video.duration)} · {(video.size / 1024 / 1024).toFixed(1)} MB · {usedIn.length ? `dùng ở "${usedIn.join('", "')}"` : 'chưa dùng'}
+          {formatDuration(video.duration)} · {(video.size / 1024 / 1024).toFixed(1)} MB{video.builtin ? ' · video mẫu' : ''} · {usedIn.length ? `dùng ở "${usedIn.join('", "')}"` : 'chưa dùng'}
         </span>
-        <button type="button" className={styles.danger} onClick={() => void onRemove(video)}>Xóa video</button>
+        {!video.builtin && <button type="button" className={styles.danger} onClick={() => void onRemove(video)}>Xóa video</button>}
       </div>
     </div>
   );

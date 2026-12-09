@@ -32,3 +32,5 @@
 
 /* The idle screen covers the whole window, tabs included, like the real app's overlay. */
 .idleLayer { position: fixed; inset: 0; z-index: 30; }
+.idleLeaving { position: fixed; inset: 0; z-index: 30; opacity: 0; transition: opacity .3s ease; }
+.idleLeaving > * { pointer-events: none; }
