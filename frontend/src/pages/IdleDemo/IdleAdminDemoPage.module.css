@@ -1,0 +1,66 @@
+/* Same look as CleanupPage.module.css so the new admin page sits naturally beside it. */
+.page { width: 100%; min-width: 0; max-width: 1320px; margin: 0 auto; color: #18243a; overflow-wrap: anywhere; }
+.page h1 { font-size: clamp(1.55rem, 2.6vw, 2.25rem); margin: 0 0 .35rem; }
+.page h2 { font-size: 1.23rem; margin: 0; }
+.lead { margin: 0 0 1.1rem; color: #4a5b70; }
+.muted { margin: .25rem 0 0; color: #5b6b7f; font-size: .9rem; }
+
+.titleRow { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; justify-content: space-between; margin-bottom: .6rem; }
+.section { min-width: 0; margin-bottom: 1rem; padding: clamp(.9rem, 2vw, 1.4rem); background: #fff; border: 1px solid #dfe6ee; border-radius: 12px; box-shadow: 0 2px 5px #18243a09; }
+.sectionHeader { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: .75rem; margin-bottom: .9rem; }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; }
+
+.page button, .page input:not([type='checkbox']), .page select, .page textarea, .linkButton, .uploadButton {
+  min-width: 0; min-height: 36px; padding: .4rem .7rem; font: inherit; font-size: .9rem; color: #1b2a40;
+  background: #fff; border: 1px solid #cdd8e5; border-radius: 6px; box-sizing: border-box;
+}
+.page button, .linkButton, .uploadButton { cursor: pointer; font-weight: 570; display: inline-flex; align-items: center; gap: .3rem; text-decoration: none; }
+.page button:hover:not(:disabled), .linkButton:hover, .uploadButton:hover { background: #edf2f7; }
+.page button:disabled { opacity: .5; cursor: default; }
+.page button:focus-visible, .page input:focus-visible, .page select:focus-visible, .linkButton:focus-visible { outline: 2px solid #b71c1c; outline-offset: 2px; }
+.page input[type='checkbox'] { accent-color: #b91c1c; width: 18px; height: 18px; margin: 0; }
+.page .primary { color: #fff; background: #b91c1c; border-color: #b91c1c; }
+.page .primary:hover:not(:disabled) { background: #991b1b; }
+.page .danger { color: #a61c21; border-color: #efc7c9; background: #fff6f6; }
+.page .danger:hover:not(:disabled) { background: #fee8e8; }
+.uploadButton { color: #fff; background: #18243a; border-color: #18243a; }
+.uploadButton:hover { background: #2a3a52; }
+.uploadButton input { display: none; }
+
+.success, .error { padding: .6rem .8rem; border-radius: 8px; margin: 0 0 1rem; }
+.success { color: #14532d; background: #ecfdf3; border: 1px solid #bbf7d0; }
+.error { color: #7f1d1d; background: #fff1f2; border: 1px solid #fecdd3; }
+
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .9rem; }
+.field { display: grid; gap: .3rem; font-weight: 600; font-size: .9rem; align-content: start; }
+.field small { font-weight: 400; color: #5b6b7f; }
+.unitInput { display: flex; align-items: center; border: 1px solid #cdd8e5; border-radius: 6px; overflow: hidden; }
+.page .unitInput input { border: 0; border-radius: 0; flex: 1; }
+.unitInput span { padding: 0 .7rem; color: #5b6b7f; font-weight: 400; }
+.switchLabel { display: inline-flex; align-items: center; gap: .45rem; font-weight: 600; font-size: .9rem; white-space: nowrap; }
+
+.slideList { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.slide, .slideOff { border: 1px solid #dfe6ee; border-radius: 10px; background: #fff; }
+.slideOff { background: #f6f8fb; }
+.slideOff .slideText { opacity: .6; }
+.slideRow { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; padding: .65rem .8rem; }
+.order { display: flex; flex-direction: column; gap: 2px; }
+.page .order button { min-height: 24px; padding: 0 .3rem; }
+.kind { flex-shrink: 0; width: 110px; text-align: center; font-size: .78rem; font-weight: 650; padding: .25rem .5rem; border-radius: 999px; }
+.qr { color: #991b1b; background: #fee2e2; }
+.video { color: #3730a3; background: #e0e7ff; }
+.feature { color: #92400e; background: #fef3c7; }
+.slideText { flex: 1 1 260px; min-width: 0; display: grid; gap: .1rem; }
+.slideText span { font-size: .85rem; color: #5b6b7f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.time { font-size: .88rem; min-width: 130px; text-align: right; }
+
+.editor { border-top: 1px solid #e3eaf2; padding: .9rem; display: grid; gap: .9rem; background: #fbfcfe; border-radius: 0 0 10px 10px; }
+.procedures { border: 1px solid #e3eaf2; border-radius: 8px; padding: .6rem .9rem .9rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .9rem; }
+.procedures legend { font-weight: 650; padding: 0 .3rem; }
+.procGroup { display: grid; gap: .35rem; font-size: .9rem; align-content: start; }
+.procGroup label { display: flex; gap: .45rem; align-items: center; }
+
+.videoGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .9rem; }
+.videoCard { border: 1px solid #dfe6ee; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+.videoThumb { width: 100%; aspect-ratio: 16 / 9; background: #0f172a; }
+.videoMeta { padding: .7rem; display: grid; gap: .45rem; }

@@ -3,7 +3,7 @@
  * Navigation menu for Admin Dashboard
  */
 
-import { LayoutDashboard, FolderOpen, LogOut, Mic2, FileCheck } from 'lucide-react';
+import { LayoutDashboard, FolderOpen, LogOut, Mic2, FileCheck, MonitorPlay } from 'lucide-react';
 import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { cn } from '@/utils/helpers/className';
@@ -15,6 +15,7 @@ const menuItems: MenuItem[] = [
   { path: '/admin', icon: LayoutDashboard, label: 'Tổng quan', exact: true },
   { path: '/admin/collections', icon: FolderOpen, label: 'Bộ thủ tục' },
   { path: '/admin/cleanup', icon: FileCheck, label: 'Dọn dữ liệu' },
+  { path: '/demo/admin-man-cho', icon: MonitorPlay, label: 'Màn chờ (demo)' },
 ];
 
 export const Sidebar = ({ isOpen, onClose }: SidebarProps) => {

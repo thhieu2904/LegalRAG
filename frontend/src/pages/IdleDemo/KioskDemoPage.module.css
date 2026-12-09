@@ -1,0 +1,31 @@
+/* Mirrors desktop-app/MainForm.cs: tab row 94 px on #f4f6fa, white buttons with the accent
+   rgb(155,30,43), border rgb(224,215,207), toolbar 46 px, content padding 8/14/14. */
+.app { position: fixed; inset: 0; display: flex; flex-direction: column; background: #f4f6fa; font-family: 'Segoe UI', system-ui, sans-serif; }
+.tabRow { height: 94px; box-sizing: border-box; padding: 12px 9px 6px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); flex-shrink: 0; }
+.tab, .tabActive { margin: 0 5px; display: flex; align-items: center; justify-content: center; gap: 12px; font: 700 1.05rem 'Segoe UI', system-ui, sans-serif; color: #9b1e2b; background: #fff; border: 1px solid #e0d7cf; border-radius: 12px; cursor: pointer; }
+.tabActive { color: #fff; background: #9b1e2b; border-color: #9b1e2b; }
+.toolbar { height: 46px; box-sizing: border-box; padding: 3px 14px 3px 18px; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.tool { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; font: 600 .9rem 'Segoe UI', system-ui, sans-serif; color: #9b1e2b; background: #fff; border: 1px solid #e0d7cf; border-radius: 8px; }
+.demoBar { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: .85rem; color: #657082; }
+.demoButton { height: 30px; padding: 0 12px; font-family: inherit; font-size: .85rem; font-weight: 600; color: #fff; background: #202936; border: 0; border-radius: 6px; cursor: pointer; }
+.demoLink { color: #9b1e2b; font-weight: 600; }
+.content { position: relative; flex: 1; min-height: 0; padding: 8px 14px 14px; }
+.pane { position: absolute; inset: 8px 14px 14px; }
+.pane[hidden] { display: none; }
+.frame { width: 100%; height: 100%; border: 0; background: #fff; border-radius: 6px; }
+.external { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; color: #657082; background: #fff; border-radius: 6px; padding: 24px; }
+.external h2 { margin: 0; color: #202936; }
+.external p { max-width: 520px; line-height: 1.5; }
+
+.backdrop { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(20, 26, 34, .55); }
+.dialog { width: min(620px, calc(100vw - 48px)); box-sizing: border-box; padding: 40px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; color: #202936; background: #fff; border-radius: 28px; box-shadow: 0 30px 80px rgba(0, 0, 0, .3); }
+.dialog h2 { margin: 0; font-size: 2rem; }
+.dialog p { margin: 0 0 8px; font-size: 1.15rem; line-height: 1.5; color: #657082; }
+.ring { width: 112px; height: 112px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.ring span { width: 88px; height: 88px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: #b01d34; }
+.primary, .secondary { width: 100%; font-family: inherit; border-radius: 18px; cursor: pointer; }
+.primary { padding: 22px; font-size: 1.4rem; font-weight: 700; color: #fff; background: #b01d34; border: 0; }
+.secondary { padding: 16px; font-size: 1.1rem; font-weight: 600; color: #8f1427; background: #fff; border: 2px solid #e3e7ec; }
+
+/* The idle screen covers the whole window, tabs included, like the real app's overlay. */
+.idleLayer { position: fixed; inset: 0; z-index: 30; }

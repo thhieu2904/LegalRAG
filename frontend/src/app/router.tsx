@@ -68,6 +68,10 @@ const FormFillPage = lazy(() =>
   import('@/pages/FormFillPage').then((m) => ({ default: m.FormFillPage }))
 );
 const CleanupPage = lazy(() => import('@/pages/CleanupPage/CleanupPage'));
+// Idle-screen demo (branch only, no backend): kiosk simulator, full-window preview, admin page.
+const KioskDemoPage = lazy(() => import('@/pages/IdleDemo/KioskDemoPage'));
+const IdlePreviewPage = lazy(() => import('@/pages/IdleDemo/IdlePreviewPage'));
+const IdleAdminDemoPage = lazy(() => import('@/pages/IdleDemo/IdleAdminDemoPage'));
 
 export const router = createBrowserRouter([
   // ============ PUBLIC ROUTES ============
@@ -118,6 +122,21 @@ export const router = createBrowserRouter([
         ),
       },
     ],
+  },
+
+  // ============ IDLE-SCREEN DEMO (no auth, no backend) ============
+  {
+    path: '/demo/kiosk',
+    element: <Suspense fallback={loadingFallback}><KioskDemoPage /></Suspense>,
+  },
+  {
+    path: '/demo/man-cho',
+    element: <Suspense fallback={loadingFallback}><IdlePreviewPage /></Suspense>,
+  },
+  {
+    path: '/demo/admin-man-cho',
+    element: <AdminLayout />,
+    children: [{ index: true, element: <Suspense fallback={loadingFallback}><IdleAdminDemoPage /></Suspense> }],
   },
 
   // ============ ADMIN ROUTES ============

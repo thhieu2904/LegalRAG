@@ -27,6 +27,13 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
+      // Idle-screen demo only: serves the "Văn bản thường gặp" portal from this origin so the
+      // kiosk simulator can see taps inside it. HCC_PORTAL_URL=http://127.0.0.1:3010 uses a local copy.
+      '/__portal': {
+        target: process.env.HCC_PORTAL_URL ?? 'https://tien-ich-hcc-long-phu.vercel.app',
+        changeOrigin: true,
+        rewrite: (url) => url.replace(/^\/__portal/, '') || '/',
+      },
       '/api/query': {
         target: 'http://localhost:8000',
         changeOrigin: true,
