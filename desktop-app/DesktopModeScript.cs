@@ -5,11 +5,18 @@ namespace HccLongPhu;
 internal static class DesktopModeScript
 {
     // Apply desktop defaults and styling only to the configured loopback origin.
-    public static string Build(AppConfig config)
+    public static string Build(AppConfig config, string? savedVoiceSettings = null)
     {
         var origin = JsonSerializer.Serialize(config.ChatOrigin.GetLeftPart(UriPartial.Authority));
-        return "(() => { const expectedOrigin = " + origin + ";" + """
+        var savedVoice = JsonSerializer.Serialize(savedVoiceSettings);
+        return "(() => { const expectedOrigin = " + origin + "; const savedVoice = " + savedVoice + ";" + """
           if (location.origin !== expectedOrigin || window.top !== window) return;
+          // The idle screen clears this profile between citizens; keep the kiosk's voice choice.
+          try {
+            if (savedVoice !== null && localStorage.getItem('voiceSettings') === null) localStorage.setItem('voiceSettings', savedVoice);
+          } catch {
+            // Storage can be unavailable.
+          }
           const key = 'hcc.desktop-mode';
           const requested = new URLSearchParams(location.search).get('desktop');
           if (requested === '1') sessionStorage.setItem(key, '1');

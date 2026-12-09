@@ -87,6 +87,7 @@ internal sealed partial class MainForm : Form
         layout.Controls.Add(content, 0, 3);
         content.Margin = Padding.Empty;
         Controls.Add(layout);
+        InitializeIdle();
 
         back.Click += (_, _) => { if (Current?.View?.CoreWebView2?.CanGoBack == true) Current.View.CoreWebView2.GoBack(); };
         home.Click += async (_, _) => { if (Current is not null) await Current.NavigateAsync(Current.HomeUrl); };
@@ -100,6 +101,7 @@ internal sealed partial class MainForm : Form
             if (options.QaWindowSize is Size qaSize) Size = qaSize;
             await SelectTabAsync(0);
             healthTimer.Start();
+            StartIdle();
             RecordQa();
             if (options.ServerCaptureDirectory is not null)
                 await RunServerCaptureAsync(options.ServerCaptureDirectory);
@@ -162,6 +164,9 @@ internal sealed partial class MainForm : Form
                 var offset = key switch { "portal" => 1, "dvc" => 2, _ => 0 };
                 environmentOptions.AdditionalBrowserArguments = $"--remote-debugging-port={options.DebugPort.Value + offset}";
             }
+            // Idle-screen videos start without a touch, with sound when the admin turns it on.
+            if (key == IdleEnvironment)
+                environmentOptions.AdditionalBrowserArguments = "--autoplay-policy=no-user-gesture-required";
             task = CoreWebView2Environment.CreateAsync(null, Path.Combine(options.DataDirectory, key), environmentOptions);
             environments[key] = task;
         }
@@ -295,6 +300,7 @@ internal sealed partial class MainForm : Form
         if (disposing)
         {
             cleanup?.Dispose();
+            DisposeIdle();
             healthTimer.Stop();
             healthTimer.Dispose();
             healthClient.Dispose();

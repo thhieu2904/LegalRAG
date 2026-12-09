@@ -6,6 +6,7 @@
  * - /hanh-chinh-cong → Public services demo
  * - /chat → Existing AI chat
  * - /kiem-tra-ho-so → Dossier lookup demo
+ * - /man-cho → Kiosk idle screen (opened full screen by the Windows app)
  *
  * Admin Routes:
  * - /admin/login → Admin login
@@ -68,6 +69,8 @@ const FormFillPage = lazy(() =>
   import('@/pages/FormFillPage').then((m) => ({ default: m.FormFillPage }))
 );
 const CleanupPage = lazy(() => import('@/pages/CleanupPage/CleanupPage'));
+const IdleSettingsPage = lazy(() => import('@/pages/IdleSettingsPage/IdleSettingsPage'));
+const IdleScreenPage = lazy(() => import('@/pages/IdleScreen/IdleScreenPage'));
 
 export const router = createBrowserRouter([
   // ============ PUBLIC ROUTES ============
@@ -118,6 +121,16 @@ export const router = createBrowserRouter([
         ),
       },
     ],
+  },
+
+  // Kiosk idle screen: full screen, no site header or tabs.
+  {
+    path: ROUTES.IDLE_SCREEN,
+    element: (
+      <Suspense fallback={null}>
+        <IdleScreenPage />
+      </Suspense>
+    ),
   },
 
   // ============ ADMIN ROUTES ============
@@ -197,6 +210,14 @@ export const router = createBrowserRouter([
         element: (
           <Suspense fallback={loadingFallback}>
             <CleanupPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'idle-screen',
+        element: (
+          <Suspense fallback={loadingFallback}>
+            <IdleSettingsPage />
           </Suspense>
         ),
       },

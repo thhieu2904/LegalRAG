@@ -60,9 +60,11 @@ internal sealed class BrowserPane : Panel
         var environment = await owner.GetEnvironmentAsync(EnvironmentKey);
         if (disposed) return;
         await View.EnsureCoreWebView2Async(environment);
+        await owner.WipeOnFirstUseAsync(EnvironmentKey, View.CoreWebView2);
+        if (disposed) return;
         View.ZoomFactor = 1.10;
         if (InternalPane)
-            await View.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(DesktopModeScript.Build(owner.Config));
+            await View.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(DesktopModeScript.Build(owner.Config, owner.SavedVoiceSettings));
         owner.ConfigureBrowser(View.CoreWebView2, InternalPane, FunctionName);
         View.CoreWebView2.NavigationStarting += (_, args) =>
         {

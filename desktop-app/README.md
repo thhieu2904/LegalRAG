@@ -44,6 +44,12 @@ Người triển khai đặt `cleanup-agent.json` cạnh EXE với trường JSO
 
 `--qa` mặc định tắt cleanup. Muốn thử thật, chạy thêm `--qa-cleanup <thư mục QA>` và trỏ `AdminApiUrl` tới cổng QA. Agent đọc mã từ thư mục QA, ghi vào thư mục con `state` và chỉ nhận việc trong thư mục con `files`. Giới hạn này được kiểm tra cả trước và sau khi lấy đường dẫn thật từ Windows.
 
+## Màn chờ
+
+Admin cấu hình ở trang **Màn chờ** (`/admin/idle-screen`): bật/tắt, số **phút** không ai dùng, số giây hỏi "Bạn còn đang sử dụng?", danh sách slide (bảng QR theo nhóm, video lưu MinIO, giới thiệu tính năng). App đọc `GET {AdminApiUrl}/idle-screen/config` mỗi phút (không cần mã, chỉ loopback) và giữ bản cuối trong `BrowserData\idle-settings.json`. Thiếu `AdminApiUrl` hoặc chạy `--qa` thì màn chờ tắt.
+
+App đo thời gian không chạm/chuột/phím bằng `GetLastInputInfo` của Windows, nên thao tác trong cả bốn tab (kể cả Cổng DVC) đều tính. Hết giờ: hiện hộp "Bạn còn đang sử dụng?" đếm ngược; chạm bất kỳ đâu để ở lại. Hết đếm ngược: xóa dữ liệu trình duyệt (cookie, storage, cache) của mọi hồ sơ đang dùng, đóng popup, hủy cả bốn tab rồi phủ trang `/man-cho` của frontend (môi trường WebView riêng `BrowserData\idle`, cho phép tự phát video). Một chạm bất kỳ trở về tab đầu, đã tải sẵn phía sau. Khi mỗi hồ sơ được dùng lần đầu sau khi mở app, dữ liệu của lần chạy trước cũng bị xóa. Chỉ giữ lựa chọn giọng đọc (`voiceSettings`, lưu `BrowserData\voice-settings.json`). Lịch sử chat phía server vẫn do mục Dọn dữ liệu xử lý. Khi đang mở hộp Lưu tệp hoặc thông báo, app không bắt đầu hỏi.
+
 ## Điều hướng và quyền
 
 Bốn tên tab giữ nguyên. Mỗi tab tạo WebView2 khi cần, giữ instance khi đổi tab. Portal, DVC (tab 2+4 dùng chung profile) và Chat có các profile riêng dưới `%LOCALAPPDATA%\HccLongPhu\BrowserData`, không lấy Chrome profile. Không có native bridge/host objects/web messaging. Trang public bị chặn điều hướng tới file/native protocol/loopback/IP; nội dung HTTPS và cảnh báo TLS vẫn do runtime quản lý. Camera/mic chỉ xin quyền runtime ở origin Chat được cấu hình; không tự cấp quyền, không lưu quyết định vào profile. Download dùng hộp thoại Lưu tệp, chỉ ghi đích người dùng chọn.
