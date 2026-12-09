@@ -17,8 +17,8 @@ class QrSlide(BaseModel):
     kind: Literal['qr']
     enabled: bool = True
     title: Title
-    # Seconds each page of the board stays on screen. The board is split into
-    # group pages: 20 codes on one page cannot be scanned on a 24" screen.
+    # Seconds the board stays on screen. The board shows every procedure on one
+    # page to display what the kiosk offers; it is not meant for scanning.
     seconds: Seconds = 20
     hidden_procedures: list[Annotated[str, Field(max_length=64)]] = Field(default_factory=list, max_length=200)
 

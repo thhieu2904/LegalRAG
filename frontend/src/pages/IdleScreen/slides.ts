@@ -8,37 +8,34 @@ export const PROCEDURE_GROUPS: { id: string; name: string }[] = catalog.groups;
 export const PROCEDURES: Procedure[] = [...catalog.items].sort((a, b) => a.order - b.order);
 const GROUP_NAME = new Map(PROCEDURE_GROUPS.map((g) => [g.id, g.name]));
 
-/**
- * Most codes one QR page may hold. Tested on a 24" kiosk: 20 codes on one page could
- * not be scanned past 45 cm; group pages of up to 8 scanned at 80 cm.
- */
-export const MAX_QR_PER_PAGE = 8;
-
 export type Frame =
-  | { key: string; kind: 'qr'; seconds: number; items: Procedure[]; heading: string; page: number; pages: number; title: string }
+  | { key: string; kind: 'qr'; seconds: number; items: Procedure[]; title: string }
   | { key: string; kind: 'video'; slide: VideoSlide & { video_id: string } }
   | { key: string; kind: 'feature'; slide: FeatureSlide };
 
-function chunk<T>(items: T[], size: number): T[][] {
-  const pages: T[][] = [];
-  for (let i = 0; i < items.length; i += size) pages.push(items.slice(i, i + size));
-  return pages;
+/**
+ * The QR board is a display of what the kiosk offers, not meant for scanning
+ * from afar, so every procedure is on one page, ordered by group.
+ */
+export function boardItems(items: Procedure[]): Procedure[] {
+  const rank = new Map(PROCEDURE_GROUPS.map((g, i) => [g.id, i]));
+  return [...items].sort((a, b) => (rank.get(a.group) ?? 99) - (rank.get(b.group) ?? 99) || a.order - b.order);
 }
 
-/** One page per group (large groups split evenly); small neighbouring groups share a page. */
-export function groupPages(items: Procedure[], max = MAX_QR_PER_PAGE): Procedure[][] {
-  const pages: Procedure[][] = [];
-  const known = new Set(PROCEDURE_GROUPS.map((g) => g.id));
-  const groups = [...PROCEDURE_GROUPS.map((g) => g.id), ...new Set(items.map((p) => p.group).filter((g) => !known.has(g)))];
-  for (const group of groups) {
-    const members = items.filter((p) => p.group === group);
-    if (!members.length) continue;
-    const last = pages.at(-1);
-    if (last && last.length + members.length <= Math.min(6, max)) { last.push(...members); continue; }
-    const parts = Math.ceil(members.length / max);
-    pages.push(...chunk(members, Math.ceil(members.length / parts)));
+/**
+ * Even grid for the one-page board: fewest empty cells, then the shape closest to a
+ * wide screen (about 1.4 columns per row). 18 → 6×3, 20 → 5×4.
+ */
+export function boardGrid(n: number): { cols: number; rows: number } {
+  if (n <= 3) return { cols: Math.max(1, n), rows: 1 };
+  let best = { cols: 3, rows: Math.ceil(n / 3), score: Infinity };
+  for (let cols = 3; cols <= 6; cols++) {
+    const rows = Math.ceil(n / cols);
+    if (rows > 5) continue;
+    const score = (cols * rows - n) * 10 + Math.abs(cols - rows * 1.4);
+    if (score < best.score) best = { cols, rows, score };
   }
-  return pages;
+  return { cols: best.cols, rows: best.rows };
 }
 
 export function groupName(id: string): string {
@@ -50,14 +47,8 @@ export function buildFrames(slides: Slide[], procedures: Procedure[] = PROCEDURE
   for (const slide of slides) {
     if (!slide.enabled) continue;
     if (slide.kind === 'qr') {
-      const visible = procedures.filter((p) => !slide.hidden_procedures.includes(p.id));
-      const pages = groupPages(visible);
-      pages.forEach((items, i) => {
-        frames.push({
-          key: `${slide.id}-${i}`, kind: 'qr', seconds: slide.seconds, items, title: slide.title,
-          heading: [...new Set(items.map((p) => groupName(p.group)))].join(' · '), page: i + 1, pages: pages.length,
-        });
-      });
+      const items = boardItems(procedures.filter((p) => !slide.hidden_procedures.includes(p.id)));
+      if (items.length) frames.push({ key: slide.id, kind: 'qr', seconds: slide.seconds, items, title: slide.title });
     } else if (slide.kind === 'video') {
       if (slide.video_id) frames.push({ key: slide.id, kind: 'video', slide: { ...slide, video_id: slide.video_id } });
     } else {

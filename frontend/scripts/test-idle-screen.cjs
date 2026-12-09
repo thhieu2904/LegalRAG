@@ -44,20 +44,16 @@ test('catalog copy matches hcc-portal (tab "Văn bản thường gặp")', () =>
   assert.equal(slides.PROCEDURES.length, 20);
 });
 
-test('QR board is split into scannable group pages with every procedure once', () => {
+test('QR board shows every procedure on one page, ordered by group', () => {
   const frames = slides.buildFrames([qr()]);
-  assert(frames.length >= 3, `expected several pages, got ${frames.length}`);
-  const ids = frames.flatMap((f) => f.items.map((p) => p.id));
+  assert.equal(frames.length, 1);
+  const ids = frames[0].items.map((p) => p.id);
   assert.equal(ids.length, 20);
   assert.equal(new Set(ids).size, 20);
-  for (const frame of frames) {
-    assert(frame.items.length <= slides.MAX_QR_PER_PAGE, `${frame.heading} has ${frame.items.length} codes`);
-    assert.equal(frame.pages, frames.length);
-    assert.equal(frame.seconds, 20);
-  }
-  // Every group's procedures stay on pages labelled with that group.
-  for (const frame of frames)
-    for (const item of frame.items) assert(frame.heading.includes(slides.groupName(item.group)));
+  const order = slides.PROCEDURE_GROUPS.map((g) => g.id);
+  const ranks = frames[0].items.map((p) => order.indexOf(p.group));
+  assert.deepEqual(ranks, [...ranks].sort((x, y) => x - y));
+  assert.equal(frames[0].seconds, 20);
 });
 
 test('hidden procedures and disabled or empty slides are left out', () => {
@@ -77,9 +73,15 @@ test('hidden procedures and disabled or empty slides are left out', () => {
   assert.deepEqual(slides.buildFrames([qr({ hidden_procedures: slides.PROCEDURES.map((p) => p.id) })]), []);
 });
 
-test('a large group is split evenly, not into a full page and a leftover', () => {
-  const many = Array.from({ length: 10 }, (_, i) => ({ id: `p${i}`, name: `P${i}`, group: 'civil', url: 'https://x', order: i }));
-  assert.deepEqual(slides.groupPages(many).map((p) => p.length), [5, 5]);
+test('board grid is even: no stray last row', () => {
+  assert.deepEqual(slides.boardGrid(18), { cols: 6, rows: 3 });
+  assert.deepEqual(slides.boardGrid(20), { cols: 5, rows: 4 });
+  assert.deepEqual(slides.boardGrid(12), { cols: 4, rows: 3 });
+  assert.deepEqual(slides.boardGrid(15), { cols: 5, rows: 3 });
+  for (let n = 1; n <= 30; n++) {
+    const { cols, rows } = slides.boardGrid(n);
+    assert(cols * rows >= n && cols * (rows - 1) < n, `${n} → ${cols}×${rows}`);
+  }
 });
 
 test('frontend tab names match admin-service', () => {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, ChevronLeft, ChevronRight, FileSearch, Landmark, MessageSquareText, PenLine, Smartphone } from 'lucide-react';
+import { BookOpen, ChevronLeft, ChevronRight, FileSearch, Landmark, MessageSquareText, PenLine, Pointer } from 'lucide-react';
 import { videoUrl, type FeatureSlide, type IdleConfig } from '@/services/idleScreenService';
-import { buildFrames, frameSeconds, groupName, type Frame } from './slides';
+import { boardGrid, buildFrames, frameSeconds, groupName, type Frame } from './slides';
 import { QrCode } from './QrCode';
 import styles from './IdleScreen.module.css';
 
@@ -49,7 +49,7 @@ export function IdleScreen({ config, preview = false, offline = false }: Props) 
     if (Number.isFinite(limit) && limit > 0 && elapsed >= limit) go(1);
   }, [elapsed, limit, go]);
 
-  const footerText = frame?.kind === 'qr' ? `${frame.items.length} thủ tục · trang ${frame.page}/${frame.pages}` : '';
+  const footerText = frame?.kind === 'qr' ? `${frame.items.length} thủ tục có hướng dẫn tại kiosk` : '';
   return (
     <div className={`${styles.root} ${preview ? styles.preview : ''}`} role="region" aria-label="Màn chờ">
       <div className={styles.progress} aria-hidden="true">
@@ -88,8 +88,8 @@ function QrFrame({ frame }: { frame: Extract<Frame, { kind: 'qr' }> }) {
   const gridRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const n = frame.items.length;
-  const cols = n <= 3 ? n : n <= 6 ? 3 : 4;
-  const rows = Math.ceil(n / cols);
+  // All procedures on one even grid (display only): 18 → 6×3, 20 → 5×4.
+  const { cols, rows } = boardGrid(n);
 
   useLayoutEffect(() => {
     const el = gridRef.current;
@@ -99,11 +99,12 @@ function QrFrame({ frame }: { frame: Extract<Frame, { kind: 'qr' }> }) {
     return () => observer.disconnect();
   }, []);
 
-  const gap = 20;
+  const gap = 16;
   const cellW = (box.w - gap * (cols - 1)) / cols;
   const cellH = (box.h - gap * (rows - 1)) / rows;
-  // Card padding 16 each side; the name sits under the code (about 64 px).
-  const qrMax = Math.min(cellW - 32, cellH - 32 - 64);
+  // Tall cells (e.g. 6×3): code above the name. Wide cells (e.g. 5×4): code at the left.
+  const stacked = cellH > cellW * 0.75;
+  const qrMax = stacked ? Math.min(cellW * 0.62, cellH - 28 - 110) : Math.min(cellH - 28, cellW * 0.42);
 
   return (
     <section className={styles.qrFrame}>
@@ -111,22 +112,25 @@ function QrFrame({ frame }: { frame: Extract<Frame, { kind: 'qr' }> }) {
         <img src="/LOGO_HCC.jpg" alt="" className={styles.logo} />
         <div className={styles.brand}>
           <span className={styles.eyebrow}>Trung tâm Phục vụ hành chính công · Xã Long Phú</span>
-          <h1 className={styles.title}>{frame.title} <span className={styles.groupPill}>{frame.heading}</span></h1>
+          <h1 className={styles.title}>{frame.title} <span className={styles.groupPill}>{frame.items.length} thủ tục</span></h1>
         </div>
         <div className={styles.scanTip}>
-          <Smartphone size={34} aria-hidden="true" />
-          <span>Mở camera điện thoại, quét mã để xem hướng dẫn và nộp hồ sơ</span>
+          <Pointer size={34} aria-hidden="true" />
+          <span>Chạm màn hình để tra cứu và nộp hồ sơ ngay tại kiosk</span>
         </div>
       </header>
       <div
         ref={gridRef}
-        className={styles.qrGrid}
+        className={styles.qrGridAll}
         style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, gap }}
       >
         {box.w > 0 && frame.items.map((p) => (
-          <div key={p.id} className={styles.qrCard} data-group={groupName(p.group)}>
+          <div key={p.id} className={stacked ? styles.qrCardStack : styles.qrCardRow}>
             <QrCode text={p.url} maxSize={qrMax} label={`Mã QR thủ tục ${p.name}`} />
-            <div className={styles.qrName}><span>{p.name}</span></div>
+            <div className={styles.qrName}>
+              <span className={styles.qrGroup}>{groupName(p.group)}</span>
+              <span className={styles.qrTitle}>{p.name}</span>
+            </div>
           </div>
         ))}
       </div>

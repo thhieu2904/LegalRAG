@@ -11,7 +11,7 @@ export interface QrSlide {
   kind: 'qr';
   enabled: boolean;
   title: string;
-  /** Seconds each page of the board stays on screen. */
+  /** Seconds the board (all procedures on one page) stays on screen. */
   seconds: number;
   hidden_procedures: string[];
 }

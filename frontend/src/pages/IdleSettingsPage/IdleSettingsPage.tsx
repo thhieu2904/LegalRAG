@@ -178,7 +178,7 @@ export default function IdleSettingsPage() {
           <div className={styles.row}>
             <label className={styles.field}><span>Tiêu đề</span>
               <input value={slide.title} maxLength={120} onChange={(e) => changeSlide(index, { title: e.target.value })} /></label>
-            {slide.kind !== 'video' && <NumberField label={slide.kind === 'qr' ? 'Mỗi trang QR hiện (giây)' : 'Hiện trong (giây)'}
+            {slide.kind !== 'video' && <NumberField label={slide.kind === 'qr' ? 'Bảng QR hiện trong (giây)' : 'Hiện trong (giây)'}
               value={slide.seconds} min={5} max={600} onChange={(seconds) => changeSlide(index, { seconds })} />}
           </div>
           {slide.kind === 'qr' && <SlideQr hidden={slide.hidden_procedures}
@@ -241,7 +241,7 @@ export default function IdleSettingsPage() {
 function SlideQr({ hidden, onChange }: { hidden: string[]; onChange: (hidden: string[]) => void }) {
   return <details className={styles.details}>
     <summary>Thủ tục hiển thị: {PROCEDURES.length - hidden.filter((id) => PROCEDURES.some((p) => p.id === id)).length}/{PROCEDURES.length}
-      {' '}(chia trang theo nhóm, tối đa 8 mã mỗi trang để quét được)</summary>
+      {' '}(tất cả trên một trang, xếp theo nhóm)</summary>
     <div className={styles.procedures}>
       {PROCEDURES.map((p) => <label key={p.id} className={styles.check}>
         <input type="checkbox" checked={!hidden.includes(p.id)}
