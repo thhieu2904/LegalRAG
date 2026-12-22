@@ -35,15 +35,16 @@
 .brand strong { display: block; font-size: 1.12em; }
 .frame { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
 .boardTop {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 12px;
   padding: clamp(9px, 1.3vh, 17px) 2px 8px;
 }
-.boardTop h1 { margin: 0; color: var(--ink); font-size: clamp(21px, 2vw, 37px); line-height: 1.22; }
+.boardTop > div { grid-column: 2; }
+.boardTop h1 { margin: 0; text-transform: uppercase; color: var(--ink); font-size: clamp(21px, 2vw, 37px); line-height: 1.22; }
 .boardTop p { margin: 4px 0 0; font-size: clamp(12px, 1.05vw, 19px); color: var(--muted); }
-.boardTop > span { flex: none; font-size: clamp(12px, .95vw, 18px); color: var(--muted); }
+.boardTop > span { grid-column: 3; justify-self: end; white-space: nowrap; font-size: clamp(12px, .95vw, 18px); color: var(--muted); }
 .grid { flex: 1; min-height: 0; display: grid; }
 .card {
   display: flex;
@@ -75,6 +76,7 @@
   color: var(--bright-red);
   font-weight: 600;
   text-align: center;
+  text-transform: uppercase;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -201,7 +203,8 @@
   .featureFrame h1 { font-size: clamp(27px, 5vw, 62px); }
 }
 @media (max-width: 650px) {
-  .boardTop { flex-wrap: wrap; gap: 2px; }
+  .boardTop { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .boardTop > div, .boardTop > span { grid-column: 1; justify-self: start; }
   .footer { grid-template-columns: 1fr auto; gap: 4px 10px; padding-block: 4px; }
   .clock { grid-column: 1 / -1; width: 100%; }
 }
