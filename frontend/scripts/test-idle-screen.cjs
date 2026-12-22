@@ -35,7 +35,7 @@ function loadSource(filename) {
 }
 
 const slides = loadSource(path.join(src, 'pages/IdleScreen/slides.ts'));
-const qr = (extra = {}) => ({ id: 'qr', kind: 'qr', enabled: true, title: 'Bảng QR', seconds: 20, hidden_procedures: [], ...extra });
+const qr = (extra = {}) => ({ id: 'qr', kind: 'qr', enabled: true, title: 'Bảng QR', seconds: 20, ...extra });
 
 test('catalog copy matches hcc-portal (tab "Văn bản thường gặp")', () => {
   const copy = fs.readFileSync(path.join(src, 'data/hccCatalog.json'), 'utf8');
@@ -44,43 +44,49 @@ test('catalog copy matches hcc-portal (tab "Văn bản thường gặp")', () =>
   assert.equal(slides.PROCEDURES.length, 20);
 });
 
-test('QR board shows every procedure on one page, ordered by group', () => {
-  const frames = slides.buildFrames([qr()]);
-  assert.equal(frames.length, 1);
-  const ids = frames[0].items.map((p) => p.id);
-  assert.equal(ids.length, 20);
-  assert.equal(new Set(ids).size, 20);
-  const order = slides.PROCEDURE_GROUPS.map((g) => g.id);
-  const ranks = frames[0].items.map((p) => order.indexOf(p.group));
-  assert.deepEqual(ranks, [...ranks].sort((x, y) => x - y));
-  assert.equal(frames[0].seconds, 20);
+test('both boards share the first 18 ordered procedures, a custom selection and an empty selection', () => {
+  const config = { slides: [qr()], procedures: null };
+  const items = slides.selectedProcedures(config);
+  assert.deepEqual(items, slides.PROCEDURES.slice(0, 18));
+  assert.deepEqual(slides.buildFrames(config)[0].items, items);
+  const custom = { id: 'custom-1', name: 'Mới', group: 'land', url: 'https://example.org/', selected: true, custom: true };
+  config.procedures = [custom, { ...items[0], selected: false }];
+  assert.deepEqual(slides.selectedProcedures(config), [custom]);
+  assert.deepEqual(slides.buildFrames(config)[0].items, [custom]);
+  assert.deepEqual(slides.selectedProcedures({ procedures: [] }), []);
 });
 
-test('hidden procedures and disabled or empty slides are left out', () => {
-  const hidden = slides.PROCEDURES.filter((p) => p.group !== 'land').map((p) => p.id);
-  const frames = slides.buildFrames([
-    qr({ hidden_procedures: hidden }),
-    qr({ id: 'off', enabled: false }),
-    { id: 'v0', kind: 'video', enabled: true, title: 'Chưa chọn', video_id: null, max_seconds: 0, sound: false },
-    { id: 'v1', kind: 'video', enabled: true, title: 'Video', video_id: 'abc', max_seconds: 0, sound: false },
-    { id: 'f', kind: 'feature', enabled: true, title: 'Chat', description: '', points: [], tab_name: 'Chat AI', icon: 'chat', seconds: 9 },
-  ]);
+test('disabled slides and unset videos are skipped', () => {
+  const frames = slides.buildFrames({ procedures: null, slides: [
+    qr(), qr({ id: 'off', enabled: false }),
+    { id: 'v0', kind: 'video', enabled: true, title: 'Chưa chọn', video_id: null },
+    { id: 'v1', kind: 'video', enabled: true, title: 'Video', video_id: 'abc' },
+    { id: 'f', kind: 'feature', enabled: true, title: 'Chat', seconds: 12 },
+  ] });
   assert.deepEqual(frames.map((f) => f.kind), ['qr', 'video', 'feature']);
-  assert(frames[0].items.every((p) => p.group === 'land'));
-  assert.equal(slides.frameSeconds(frames[1]), Infinity, 'video with no limit runs to its end');
-  assert.equal(slides.frameSeconds({ ...frames[1], slide: { ...frames[1].slide, max_seconds: 30 } }), 30);
-  assert.equal(slides.frameSeconds(frames[2]), 9);
-  assert.deepEqual(slides.buildFrames([qr({ hidden_procedures: slides.PROCEDURES.map((p) => p.id) })]), []);
 });
 
-test('board grid is even: no stray last row', () => {
-  assert.deepEqual(slides.boardGrid(18), { cols: 6, rows: 3 });
-  assert.deepEqual(slides.boardGrid(20), { cols: 5, rows: 4 });
-  assert.deepEqual(slides.boardGrid(12), { cols: 4, rows: 3 });
-  assert.deepEqual(slides.boardGrid(15), { cols: 5, rows: 3 });
-  for (let n = 1; n <= 30; n++) {
-    const { cols, rows } = slides.boardGrid(n);
-    assert(cols * rows >= n && cols * (rows - 1) < n, `${n} → ${cols}×${rows}`);
+test('board fits 18 guide codes in landscape and portrait and accommodates other counts', () => {
+  assert.equal(slides.boardLayout(18, 1024, 640, false).cols, 6);
+  assert.equal(slides.boardLayout(18, 1080, 1780, true).cols, 3);
+  for (const n of [1, 2, 6, 15, 20, 100, 200]) {
+    const { cols, rows, qr } = slides.boardLayout(n, 900, 550, false);
+    assert(cols * rows >= n && cols * (rows - 1) < n && qr > 0);
+  }
+});
+
+test('clock shows the next slide and rounded remaining seconds', () => {
+  assert.equal(slides.clockText('Video hướng dẫn', 30, 1.2), 'Tiếp theo: Video hướng dẫn · 29 giây');
+  assert.equal(slides.clockText('Bảng QR', 60, 59.9), 'Tiếp theo: Bảng QR · 1 giây');
+  assert.equal(slides.clockText('Bảng QR', 5, 9), 'Tiếp theo: Bảng QR · 0 giây');
+  assert.equal(slides.clockText('Bảng QR', Infinity, 0), 'Tiếp theo: Bảng QR');
+});
+
+test('procedure draft validates HTTPS domains without credentials', () => {
+  assert(slides.procedureUrl(' https://example.org/path?id=1 '));
+  for (const input of ['http://example.org', 'https:///path', 'https://localhost', 'https://127.0.0.1',
+    'https://a:b@example.org', 'https://@example.org', 'https://example.org:70000']) {
+    assert.equal(slides.procedureUrl(input), null, input);
   }
 });
 

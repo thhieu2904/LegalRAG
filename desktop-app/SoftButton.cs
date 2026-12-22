@@ -14,6 +14,8 @@ internal sealed class SoftButton : Button
     public float RenderedFontSize { get; private set; }
     public int RenderedTextWidth { get; private set; }
     public int AvailableTextWidth { get; private set; }
+    public int RenderedTextHeight { get; private set; }
+    public int AvailableTextHeight { get; private set; }
 
     public SoftButton()
     {
@@ -50,36 +52,45 @@ internal sealed class SoftButton : Button
         var vertical = navigation && Width < 245 * scale;
         var iconSize = 24 * scale;
         var gap = 12 * scale;
-        AvailableTextWidth = (int)(Width - (vertical || !navigation ? 20 : 40 + 24 + 12) * scale);
+        var textTop = vertical ? (int)(35 * scale) : 0;
+        AvailableTextWidth = Math.Max(1, (int)(Width - (vertical || !navigation ? 20 : 76) * scale));
+        AvailableTextHeight = Math.Max(1, Height - textTop - (vertical ? (int)(4 * scale) : 0));
+        var flags = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix
+            | (vertical ? TextFormatFlags.WordBreak : TextFormatFlags.SingleLine);
+        var measureBounds = vertical ? new Size(AvailableTextWidth, int.MaxValue) : Size.Empty;
         var fontSize = navigation ? 11.5f : 10f;
-        Font drawFont = new("Segoe UI", fontSize, navigation ? FontStyle.Bold : FontStyle.Regular);
-        while (fontSize > 8.5f && TextRenderer.MeasureText(g, Text, drawFont, Size.Empty,
-            TextFormatFlags.SingleLine | TextFormatFlags.NoPadding).Width > AvailableTextWidth)
+        Font drawFont;
+        Size measured;
+        while (true)
         {
+            drawFont = new Font("Segoe UI", fontSize, navigation ? FontStyle.Bold : FontStyle.Regular);
+            measured = TextRenderer.MeasureText(g, Text, drawFont, measureBounds, flags);
+            if (fontSize <= 8.5f || (measured.Width <= AvailableTextWidth && measured.Height <= AvailableTextHeight
+                && (!vertical || measured.Height <= 2 * TextRenderer.MeasureText(g, "Ág", drawFont, Size.Empty,
+                    TextFormatFlags.SingleLine | TextFormatFlags.NoPadding).Height))) break;
             drawFont.Dispose();
             fontSize -= 0.25f;
-            drawFont = new Font("Segoe UI", fontSize, navigation ? FontStyle.Bold : FontStyle.Regular);
         }
         using (drawFont)
         {
             RenderedFontSize = fontSize;
-            RenderedTextWidth = TextRenderer.MeasureText(g, Text, drawFont, Size.Empty,
-                TextFormatFlags.SingleLine | TextFormatFlags.NoPadding).Width;
+            RenderedTextWidth = measured.Width;
+            RenderedTextHeight = measured.Height;
             Rectangle textBounds;
             if (!navigation) textBounds = ClientRectangle;
             else if (vertical)
             {
-                DrawIcon(g, NavigationIcon, new RectangleF((Width - iconSize) / 2, 9 * scale, iconSize, iconSize), ink, scale);
-                textBounds = new Rectangle(8, (int)(38 * scale), Width - 16, Height - (int)(40 * scale));
+                DrawIcon(g, NavigationIcon, new RectangleF((Width - iconSize) / 2, 7 * scale, iconSize, iconSize), ink, scale);
+                textBounds = new Rectangle((Width - AvailableTextWidth) / 2, textTop, AvailableTextWidth, AvailableTextHeight);
             }
             else
             {
-                var start = (Width - RenderedTextWidth - iconSize - gap) / 2;
+                var start = (Width - measured.Width - iconSize - gap) / 2;
                 DrawIcon(g, NavigationIcon, new RectangleF(start, (Height - iconSize) / 2, iconSize, iconSize), ink, scale);
-                textBounds = new Rectangle((int)(start + iconSize + gap), 0, RenderedTextWidth + 2, Height);
+                textBounds = new Rectangle((int)(start + iconSize + gap), 0, measured.Width + 2, Height);
             }
             TextRenderer.DrawText(g, Text, drawFont, textBounds, ink,
-                TextFormatFlags.SingleLine | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                flags | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         }
         if (Focused && ShowFocusCues)
         {
@@ -130,6 +141,16 @@ internal sealed class SoftButton : Button
                 graphics.DrawLines(pen, [new PointF(14, 3), new(14, 8), new(19, 8)]);
                 graphics.DrawEllipse(pen, 12, 12, 7, 7);
                 graphics.DrawLine(pen, 18, 18, 22, 22);
+                break;
+            case 4:
+                graphics.DrawRectangle(pen, 3, 3, 6, 6);
+                graphics.DrawRectangle(pen, 15, 3, 6, 6);
+                graphics.DrawRectangle(pen, 3, 15, 6, 6);
+                graphics.DrawLines(pen, [new PointF(15, 15), new(15, 20), new(20, 20), new(20, 15), new(18, 15)]);
+                break;
+            case 5:
+                using (var screen = RoundedShape(new RectangleF(2, 4, 20, 16), 3)) graphics.DrawPath(pen, screen);
+                graphics.DrawPolygon(pen, [new PointF(10, 8), new(16, 12), new(10, 16)]);
                 break;
         }
         graphics.Restore(previous);

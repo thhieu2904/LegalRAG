@@ -118,7 +118,14 @@ class IdleScreenApiTests(TestCase):
         self.assertEqual(body['version'], 0)
         self.assertEqual(body['config']['idle_minutes'], 2)
         self.assertEqual(body['config']['ask_seconds'], 20)
-        self.assertEqual([s['kind'] for s in body['config']['slides']], ['qr', 'feature', 'feature', 'feature'])
+        self.assertEqual([s['kind'] for s in body['config']['slides']], ['qr', 'video', 'feature', 'feature', 'feature'])
+        slides = body['config']['slides']
+        self.assertIsNone(body['config']['procedures'])
+        self.assertNotIn('hidden_procedures', slides[0])
+        self.assertEqual(slides[0]['seconds'], 30)
+        self.assertIsNone(slides[1]['video_id'])
+        self.assertEqual([(s['image'], s['seconds']) for s in slides[2:]],
+                         [('chat', 12), ('portal', 12), ('portal-full', 12)])
 
     def test_save_then_kiosk_reads_new_config(self):
         response = self.save([{'id': 'qr', 'kind': 'qr', 'title': 'Bảng QR', 'seconds': 15}])
@@ -144,6 +151,31 @@ class IdleScreenApiTests(TestCase):
             with self.subTest(config=config):
                 body = {'version': 0, 'config': {'slides': [], **config}}
                 self.assertEqual(self.client.put('/admin/idle-screen/config', json=body).status_code, 422)
+
+    def test_procedures_persist_and_validate(self):
+        item = {'id': 'custom-1', 'name': '  Thủ tục thử  ', 'group': 'civil',
+                'url': 'https://dichvucong.gov.vn/?formalityId=test', 'selected': True, 'custom': True}
+        self.assertEqual(self.save([], procedures=[item]).status_code, 200)
+        self.assertEqual(self.client.get('/idle-screen/config').json()['config']['procedures'],
+                         [{**item, 'name': 'Thủ tục thử'}])
+        self.assertEqual(self.save([], procedures=[]).json()['config']['procedures'], [])
+        invalid = [[item, item], [{**item, 'id': str(i)} for i in range(201)]]
+        invalid.extend([[{**item, **change}] for change in (
+            {'name': '  '}, {'name': 'x' * 161}, {'group': 'other'},
+            {'url': 'http://example.org'}, {'url': 'https:///path'}, {'url': 'https://localhost/'},
+            {'url': 'https://127.0.0.1/'}, {'url': 'https://user:pass@example.org/'},
+            {'url': 'https://@example.org/'}, {'url': 'https://example.org:70000/'},
+        )])
+        for procedures in invalid:
+            with self.subTest(procedures=str(procedures)[:220]):
+                self.assertEqual(self.save([], procedures=procedures).status_code, 422)
+
+    def test_public_video_list_only_exposes_playback_metadata(self):
+        self.assertEqual(self.client.get('/idle-screen/videos').json(), {'items': []})
+        video = self.upload().json()
+        self.assertEqual(self.client.get('/idle-screen/videos').json(), {
+            'items': [{key: video[key] for key in ('id', 'name', 'content_type')}],
+        })
 
     def test_upload_play_and_delete_video(self):
         response = self.upload()
@@ -194,3 +226,4 @@ class IdleScreenAuthTests(TestCase):
         self.assertEqual(client.post('/admin/idle-screen/videos').status_code, 401)
         # Public route is reached without a token: 200 with a database, 503 without one.
         self.assertIn(client.get('/idle-screen/config').status_code, (200, 503))
+        self.assertIn(client.get('/idle-screen/videos').status_code, (200, 503))

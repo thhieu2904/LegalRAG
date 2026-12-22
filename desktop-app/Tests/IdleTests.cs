@@ -24,6 +24,17 @@ internal static class IdleTests
         check(monitor.Update(S(0), 3, t + S(501), settings) == IdleAction.ExitIdle, "Idle: one touch exits the idle screen");
         check(monitor.State == IdleState.Active, "Idle: exit returns to active");
 
+        var playback = new IdleMonitor();
+        check(playback.Update(S(110), 1, S(110), settings, videoTime: 2) == IdleAction.None, "Video: first sample is not proof of playback");
+        check(playback.Update(S(120), 1, S(120), settings, videoTime: 3) == IdleAction.None, "Video: advancing time suppresses the prompt");
+        check(playback.Update(S(121), 1, S(121), settings, videoTime: 3) == IdleAction.None, "Video: stall restarts the full idle delay");
+        check(playback.Update(S(240), 1, S(240), settings, videoTime: 3) == IdleAction.None, "Video: no prompt before the restarted delay");
+        check(playback.Update(S(241), 1, S(241), settings, videoTime: 3) == IdleAction.Ask, "Video: a stalled video can go idle");
+        check(playback.Update(S(242), 1, S(242), settings, videoTime: 4) == IdleAction.CancelAsk, "Video: continued playback cancels a prompt");
+        check(playback.Update(S(243), 1, S(243), settings) == IdleAction.None, "Video: pause, end or leaving the tab starts a new delay");
+        check(playback.Update(S(363), 1, S(363), settings) == IdleAction.Ask, "Video: a stopped video can go idle");
+        check(new IdleMonitor().Update(S(120), 1, S(120), settings, videoTime: 3) == IdleAction.Ask, "Video: one sample cannot block idle");
+
         var off = settings with { Enabled = false };
         check(new IdleMonitor().Update(S(9999), 1, t, off) == IdleAction.None, "Idle: disabled by admin never prompts");
         var asking = new IdleMonitor();
@@ -33,7 +44,7 @@ internal static class IdleTests
         check(IdleSettings.Parse("""{"version":3,"config":{"enabled":true,"idle_minutes":5,"ask_seconds":30,"slides":[]}}""")
             == new IdleSettings(true, 5, 30), "Idle: parses admin-service config");
         check(IdleSettings.Parse("""{"config":{"enabled":false,"idle_minutes":999,"ask_seconds":1}}""")
-            == new IdleSettings(false, 120, 10), "Idle: clamps out-of-range values");
+            is null, "Idle: rejects out-of-range values");
         foreach (var bad in new[] { "", "null", "[]", """{"config":{}}""", """{"config":{"enabled":"yes","idle_minutes":2,"ask_seconds":20}}""",
             """{"config":{"enabled":true,"idle_minutes":2.5,"ask_seconds":20}}""",
             """{"config":{"enabled":true,"idle_minutes":"2","ask_seconds":20}}""" })
@@ -59,6 +70,13 @@ internal static class IdleSourceTests
         var cache = Path.Combine(directory, "idle-settings.json");
         try
         {
+            Directory.CreateDirectory(directory);
+            File.WriteAllText(cache, "<html>");
+            using (var invalid = new IdleSettingsSource(new Uri("http://localhost:8001/"), cache,
+                new Stub(_ => new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent("{}") })))
+                check(!invalid.RefreshAsync().GetAwaiter().GetResult() && invalid.Current == IdleSettings.Off,
+                    "Idle source: unreadable cache and invalid response leave idle off");
+            File.Delete(cache);
             string? path = null;
             var body = """{"version":1,"config":{"enabled":true,"idle_minutes":7,"ask_seconds":25}}""";
             var ok = new Stub(request =>
@@ -68,7 +86,7 @@ internal static class IdleSourceTests
             });
             using (var source = new IdleSettingsSource(new Uri("http://localhost:8001/"), cache, ok))
             {
-                check(source.Current == IdleSettings.Default, "Idle source: defaults before the first answer");
+                check(source.Current == IdleSettings.Off, "Idle source: off before the first answer");
                 check(source.RefreshAsync().GetAwaiter().GetResult(), "Idle source: reads admin-service");
                 check(path == "/idle-screen/config", "Idle source: public config path");
                 check(source.Current == new IdleSettings(true, 7, 25), "Idle source: applies admin minutes");

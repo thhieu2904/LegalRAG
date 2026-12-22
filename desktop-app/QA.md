@@ -110,3 +110,64 @@ Viết ngày 2026-12-09 trên cloud, **chưa build**: cloud không tải đượ
 3. Đăng nhập Cổng DVC, gõ nháp chat, mở form → để yên 1 phút → hộp hỏi hiện, chạm để ở lại → để yên tiếp hết đếm ngược → màn chờ hiện, video tự phát.
 4. Chạm một lần → về tab Văn bản thường gặp; mở lại DVC phải chưa đăng nhập, chat trống, form trống; giọng đọc đã chọn còn giữ.
 5. Mở hộp Lưu tệp Word rồi để yên: không được hỏi/xóa khi hộp còn mở.
+
+## Màn chờ và hai tab mới · 2026-12-22
+
+Nhánh `feat/kiosk-idle-tabs`. Kiểm thử web và API chạy trên loopback với Vite, Edge headless và router thật. API dev dùng DB trong bộ nhớ và video trong thư mục tạm.
+
+| Lệnh hoặc kiểm tra | Kết quả |
+| --- | --- |
+| `npm run test:idle` | **PASS** 7/7. Mốc trước sửa 5/5. |
+| `npm run test:portal` | **PASS** 11/11. |
+| `npm run test:forms` | **PASS** 32/32. |
+| `uv run --with-requirements requirements.txt python -m pytest -q` trong `admin-service` | **PASS** 37/37. Mốc 35/35 xác nhận lại từ bản lưu HEAD. |
+| `tsc -b` | **PASS**. |
+| `npm run build` | **PASS**. Vite cảnh báo có gói JavaScript lớn hơn 500 kB. |
+| ESLint trên các tệp JS/TS đã sửa | **PASS**. |
+| `scripts/dev/idle-dev.py --sample-video` | **PASS**. API ghi chặn origin sai hoặc thiếu origin và yêu cầu đăng nhập. Video mẫu trả Range 206. |
+| Edge, ba trang tại 1024×768, 1366×768, 1920×1080 và 1080×1920 | **PASS** 12/12 lượt bố cục. Hai bảng hiện 18 mục, không tràn hoặc cắt tên. |
+| Giải mã ảnh chụp QR | **PASS** 144/144 lượt, khớp toàn bộ URL của 18 mục x 2 bảng x 4 kích thước. |
+| Admin và màn chờ trên Edge | **PASS** xem trước bản nháp và đóng bằng Esc, chặn URL HTTP, cảnh báo tên miền ngoài, lưu danh mục, đổi tên video, cache và cảnh báo mất mạng, Thử lại và bỏ qua video đứng sau 8 giây. |
+| Trình phát hướng dẫn trên Edge | **PASS** phát, tua tới cuối và dừng, giữ phần tử video khi danh sách tự nạp lại, dừng khi nhận sự kiện trang bị ẩn. Chu kỳ nạp lại được rút ngắn trong phép thử trình duyệt. |
+| Tải lên và phát WebM có âm thanh trên Edge | **PASS** dữ liệu Opus được giải mã, trình phát ở trạng thái bật tiếng. **NOT RUN** nghe qua loa và phát trong WebView2. |
+| `desktop-app/scripts/Build.ps1` | **NOT RUN**. Máy thiếu SDK .NET 10.0.302. |
+| `dotnet run --project desktop-app/Tests/PolicyTests.csproj` | **NOT RUN**. Máy thiếu SDK .NET 10.0.302. |
+| WinForms/WebView2 thực tế | **NOT RUN**. Còn kiểm tra nhãn sáu tab ở 900×640, Ctrl+5/6, mở thẻ niêm yết vào Cổng Dịch vụ công, phát dài hơn thời gian chờ, toàn màn hình, xóa phiên và một chạm quay về tab đầu. |
+| Postgres, MinIO và triển khai server | **NOT RUN**. Phiên này chỉ dùng môi trường local không Docker. |
+
+[Kết quả Edge](artifacts/idle-tabs-qa/result.json), [kết quả WebM có âm thanh](artifacts/idle-tabs-qa/result-audio.json), [kết quả giải mã QR](artifacts/idle-tabs-qa/qr-decode.json), [màn chờ 1024×768](artifacts/idle-tabs-qa/man-cho-1024x768.png), [niêm yết 1080×1920](artifacts/idle-tabs-qa/niem-yet-1080x1920.png).
+
+### Tệp thay đổi
+
+- `admin-service/src/idle/models.py`, `admin-service/src/idle/router.py`, `admin-service/tests/test_idle_screen.py`, `admin-service/README.md`.
+- `frontend/src/app/router.tsx`, `frontend/src/services/idleScreenService.ts`, `frontend/scripts/test-idle-screen.cjs`.
+- Trong `frontend/src/pages/IdleScreen/`, `IdleScreen.tsx`, `IdleScreenPage.tsx`, `IdleScreen.module.css`, `QrCode.tsx`, `slides.ts`, `ProcedureBoard.tsx`, `ProcedureBoardPage.tsx`, `GuideVideosPage.tsx` và `usePublicIdle.ts`.
+- Trong `frontend/src/pages/IdleSettingsPage/`, `IdleSettingsPage.tsx` và `IdleSettingsPage.module.css`. Ba ảnh `chat.jpg`, `portal.jpg` và `portal-full.jpg` ở `frontend/public/idle/`.
+- Trong `desktop-app/`, `AppConfig.cs`, `BrowserPane.cs`, `IdlePolicy.cs`, `IdleSettingsSource.cs`, `MainForm.cs`, `MainForm.FullQa.cs`, `MainForm.GuideVideo.cs`, `MainForm.Idle.cs`, `NavigationPolicy.cs`, `SoftButton.cs`, `Tests/IdleTests.cs`, `Tests/Program.cs`, `README.md` và `QA.md`.
+- `scripts/dev/idle-dev.py`, `docs/planning/HCC_DESKTOP_APP_HANDOFF.md`.
+
+Mã QR dùng mức sửa lỗi M và URL giới hạn 2.000 byte UTF-8. Khi mất mạng và chưa có cấu hình cache, màn chờ dùng bảng QR mặc định. Máy phát triển truy cập trang admin bằng mật khẩu tạm sinh theo tiến trình.
+
+### Review và chạy app thật trên máy phát triển · 2026-12-22
+
+Máy không có SDK .NET 10, nên app được biên dịch bằng Roslyn có sẵn trong PowerShell 7.7 (.NET 11) và chạy bằng WebView2 159 với profile QA riêng. Kết quả này **không thay cho** `Build.ps1` với SDK 10.0.302.
+
+Đã sửa khi review:
+
+- `MainForm.cs` gọi `WebView2.AcceleratorKeyPressed`, sự kiện không công khai ở bản WinForms, nên không biên dịch được. Đổi sang `KeyDown`.
+- `LastInput()` dùng `GetTickCount`, cùng đồng hồ với `GetLastInputInfo`. Trên .NET 11 `Environment.TickCount` không tính thời gian máy ngủ, làm hộp hỏi hiện ngay.
+- Chiều cao hàng tab theo tỉ lệ màn hình. Trước đó tên tab bị cắt ở 900×640 khi Windows phóng 125%.
+- Mã QR dùng hết chỗ trống trong thẻ; trang niêm yết bỏ dải thương hiệu trùng với app; trình phát vừa chiều cao cửa sổ.
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| Biên dịch app và test | **PASS**, 0 lỗi |
+| PolicyTests | **PASS** 247. Symlink **NOT RUN**. `TEMP` phải nằm ngoài `AppData` |
+| Sáu nhãn ở 900×640, 125% | **PASS** sau khi sửa |
+| Chạm thẻ QR | **PASS**, mở đúng địa chỉ trong tab Cổng Dịch vụ công |
+| Giải mã QR trong app, cửa sổ 1920×1080 | **PASS** 18/18. Cửa sổ 1366×768 chỉ đọc được 3/18, 900×640 đọc 0/18 vì mã quá nhỏ |
+| Đổi tab khi đang phát | **PASS**, video dừng |
+| Toàn màn hình | **PASS** ở bản nháp có đưa tiêu điểm vào khung video. Chưa thử bằng ngón tay |
+| Video dài hơn hạn chờ, hỏi, xóa phiên, chạm về tab đầu | **PASS** ở bản nháp dùng bộ đếm chạm giả lập và hạn chờ 20 giây. Nháp chat, localStorage, sessionStorage và cookie của Chat và Cổng DVC đều mất |
+| Màn chờ tự hiện theo `GetLastInputInfo` thật | **PASS** |
+| Ctrl+5, Ctrl+6, nghe qua loa, cảm ứng, đăng nhập DVC thật | **NOT RUN** |

@@ -1,6 +1,6 @@
 # Trung tâm HCC Long Phú — Windows 1.0.0
 
-App C# WinForms, .NET 10 (`net10.0-windows`), SDK **10.0.302**, NuGet **Microsoft.Web.WebView2 1.0.4258.31**. SDK chỉ được pin trong `desktop-app/global.json`. Chọn WinForms vì SDK/WindowsDesktop đang có và khung native nhẹ; giữ nguyên React/backend. Logo gốc được sao chép nguyên byte từ `frontend/public/LOGO_HCC.jpg` và chuyển định dạng ICO, không thiết kế lại. Bốn tab native có icon, bo góc, chữ thích ứng chiều rộng và màu chọn; WebView mặc định zoom 110% để dễ đọc. Chat có CSS gọn riêng cho desktop; giao diện web độc lập giữ nguyên.
+App C# WinForms, .NET 10 (`net10.0-windows`), SDK **10.0.302**, NuGet **Microsoft.Web.WebView2 1.0.4258.31**. SDK chỉ được pin trong `desktop-app/global.json`. Chọn WinForms vì SDK/WindowsDesktop đang có và khung native nhẹ; giữ nguyên React/backend. Logo gốc được sao chép nguyên byte từ `frontend/public/LOGO_HCC.jpg` và chuyển định dạng ICO, không thiết kế lại. Sáu tab native có icon, bo góc, chữ thích ứng chiều rộng và màu chọn; WebView mặc định zoom 110% để dễ đọc. Chat có CSS gọn riêng cho desktop; giao diện web độc lập giữ nguyên.
 
 ## Chạy local
 
@@ -44,17 +44,43 @@ Người triển khai đặt `cleanup-agent.json` cạnh EXE với trường JSO
 
 `--qa` mặc định tắt cleanup. Muốn thử thật, chạy thêm `--qa-cleanup <thư mục QA>` và trỏ `AdminApiUrl` tới cổng QA. Agent đọc mã từ thư mục QA, ghi vào thư mục con `state` và chỉ nhận việc trong thư mục con `files`. Giới hạn này được kiểm tra cả trước và sau khi lấy đường dẫn thật từ Windows.
 
+## Thử màn chờ và hai tab mới trên máy phát triển
+
+Từ repo, chạy API dev ở một terminal. Thêm `--sample-video` để nạp `kiosk-demo/assets/demo/huong-dan-mau.webm` vào kho ngay khi mở phiên.
+
+```powershell
+uv run --with-requirements admin-service/requirements.txt scripts/dev/idle-dev.py --sample-video
+```
+
+API dùng router thật, DB trong bộ nhớ và video trong thư mục tạm. Phiên chỉ nghe ở `127.0.0.1:18001` và nhận thao tác ghi từ frontend dev. Có thể đổi cổng bằng `--port` và origin tương ứng bằng `--origin`.
+
+Ở terminal khác, chạy frontend:
+
+```powershell
+cd frontend
+$env:VITE_ADMIN_SERVICE_URL = 'http://127.0.0.1:18001'
+npm run dev -- --host localhost --port 3006 --strictPort
+```
+
+Mở `http://localhost:3006/admin/idle-screen`, đăng nhập bằng tài khoản `idle-dev` và mật khẩu tạm in ở terminal API. Video mẫu có ngay ở `/video-huong-dan`. Muốn phát video mẫu trên màn chờ, chọn nó trong slide Video hướng dẫn rồi lưu.
+
+Build app theo mục trên. Tạo bản sao `appsettings.local.json` thành `appsettings.qa.json` cạnh EXE, đặt `ChatUrl` là `http://localhost:3006/chat` và `AdminApiUrl` là `http://127.0.0.1:18001`. Mở EXE với cấu hình và profile QA riêng:
+
+```powershell
+.\HccLongPhu.exe --config '.\appsettings.qa.json' --qa --qa-idle --data-dir '.\browser-qa'
+```
+
 ## Màn chờ
 
-Admin cấu hình ở trang **Màn chờ** (`/admin/idle-screen`): bật/tắt, số **phút** không ai dùng, số giây hỏi "Bạn còn đang sử dụng?", danh sách slide (bảng QR theo nhóm, video lưu MinIO, giới thiệu tính năng). App đọc `GET {AdminApiUrl}/idle-screen/config` mỗi phút (không cần mã, chỉ loopback) và giữ bản cuối trong `BrowserData\idle-settings.json`. Thiếu `AdminApiUrl` hoặc chạy `--qa` thì màn chờ tắt.
+Admin cấu hình ở trang **Màn chờ** (`/admin/idle-screen`): bật/tắt, số **phút** không ai dùng, số giây hỏi "Bạn còn đang sử dụng?", danh sách slide (bảng QR, video lưu MinIO, giới thiệu tính năng) và danh mục thủ tục. App đọc `GET {AdminApiUrl}/idle-screen/config` mỗi phút (không cần mã, chỉ loopback) và giữ bản cuối trong `BrowserData\idle-settings.json`. Màn chờ chỉ hoạt động sau khi có cấu hình hợp lệ từ API hoặc cache. Trong phiên `--qa`, dùng thêm `--qa-idle` để bật chức năng.
 
-App đo thời gian không chạm/chuột/phím bằng `GetLastInputInfo` của Windows, nên thao tác trong cả bốn tab (kể cả Cổng DVC) đều tính. Hết giờ: hiện hộp "Bạn còn đang sử dụng?" đếm ngược; chạm bất kỳ đâu để ở lại. Hết đếm ngược: xóa dữ liệu trình duyệt (cookie, storage, cache) của mọi hồ sơ đang dùng, đóng popup, hủy cả bốn tab rồi phủ trang `/man-cho` của frontend (môi trường WebView riêng `BrowserData\idle`, cho phép tự phát video). Một chạm bất kỳ trở về tab đầu, đã tải sẵn phía sau. Khi mỗi hồ sơ được dùng lần đầu sau khi mở app, dữ liệu của lần chạy trước cũng bị xóa. Chỉ giữ lựa chọn giọng đọc (`voiceSettings`, lưu `BrowserData\voice-settings.json`). Lịch sử chat phía server vẫn do mục Dọn dữ liệu xử lý. Khi đang mở hộp Lưu tệp hoặc thông báo, app không bắt đầu hỏi.
+App đo thời gian không chạm/chuột/phím bằng `GetLastInputInfo` của Windows, nên thao tác trong cả sáu tab (kể cả Cổng DVC) đều tính. Hết giờ: hiện hộp "Bạn còn đang sử dụng?" đếm ngược; chạm bất kỳ đâu để ở lại. Hết đếm ngược: xóa dữ liệu trình duyệt (cookie, storage, cache) của mọi hồ sơ đang dùng, đóng popup, hủy cả sáu tab rồi phủ trang `/man-cho` của frontend (môi trường WebView riêng `BrowserData\idle`, cho phép tự phát video). Một chạm bất kỳ trở về tab đầu, đã tải sẵn phía sau. Khi mỗi hồ sơ được dùng lần đầu sau khi mở app, dữ liệu của lần chạy trước cũng bị xóa. Chỉ giữ lựa chọn giọng đọc (`voiceSettings`, lưu `BrowserData\voice-settings.json`). Lịch sử chat phía server vẫn do mục Dọn dữ liệu xử lý. Khi đang mở hộp Lưu tệp hoặc thông báo, app không bắt đầu hỏi. Nếu video hướng dẫn đang tiến thời gian phát thì app giữ phiên. Từ lúc video tạm dừng, kết thúc hoặc ngừng tiến, app chờ lại đủ số phút đã cấu hình.
 
 ## Điều hướng và quyền
 
-Bốn tên tab giữ nguyên. Mỗi tab tạo WebView2 khi cần, giữ instance khi đổi tab. Portal, DVC (tab 2+4 dùng chung profile) và Chat có các profile riêng dưới `%LOCALAPPDATA%\HccLongPhu\BrowserData`, không lấy Chrome profile. Không có native bridge/host objects/web messaging. Trang public bị chặn điều hướng tới file/native protocol/loopback/IP; nội dung HTTPS và cảnh báo TLS vẫn do runtime quản lý. Camera/mic chỉ xin quyền runtime ở origin Chat được cấu hình; không tự cấp quyền, không lưu quyết định vào profile. Download dùng hộp thoại Lưu tệp, chỉ ghi đích người dùng chọn.
+Thủ tục niêm yết và Video hướng dẫn nằm sau bốn tab đầu. Có thể dùng Ctrl+1 đến Ctrl+6 để chuyển tab. Mỗi tab tạo WebView2 khi cần, giữ instance khi đổi tab. Portal, DVC (tab 2+4 dùng chung profile) và nội bộ (Chat và hai tab mới dùng chung profile) có các profile riêng dưới `%LOCALAPPDATA%\HccLongPhu\BrowserData`, không lấy Chrome profile. Không có native bridge/host objects/web messaging. Trang public bị chặn điều hướng tới file/native protocol/loopback/IP; nội dung HTTPS và cảnh báo TLS vẫn do runtime quản lý. Camera/mic chỉ xin quyền runtime ở origin Chat được cấu hình; không tự cấp quyền, không lưu quyết định vào profile. Download dùng hộp thoại Lưu tệp, chỉ ghi đích người dùng chọn.
 
-Link thủ tục `tim-kiem-thu-tuc-hanh-chinh` từ đúng origin portal chuyển vào tab Cổng DVC. Những popup khác dùng WebView2 mới trong cùng environment của opener, giữ NewWindow/deferral để hỗ trợ SSO. Cửa sổ phụ hiện host nguồn trong tiêu đề để nhận diện. Login/SSO phải kiểm tra bằng người dùng; chưa cam kết cổng chấp nhận embedded browser. Không lưu lâu dài bản nháp qua đóng app/crash/reload.
+Link thủ tục `tim-kiem-thu-tuc-hanh-chinh` từ đúng origin portal chuyển vào tab Cổng DVC. Thẻ ở `/niem-yet` trên origin Chat mở đích HTTPS được phép trong tab Cổng DVC. Những popup khác dùng WebView2 mới trong cùng environment của opener, giữ NewWindow/deferral để hỗ trợ SSO. Cửa sổ phụ hiện host nguồn trong tiêu đề để nhận diện. Login/SSO phải kiểm tra bằng người dùng; chưa cam kết cổng chấp nhận embedded browser. Không lưu lâu dài bản nháp qua đóng app/crash/reload.
 
 Frontend cũ trên server được hỗ trợ bằng CSS desktop riêng của client, có kiểm tra chính xác origin loopback được cấu hình, query/session `desktop=1` và route chat/forms. Chỉ ẩn header/footer/layout của LegalRAG trong WebView nội bộ; website độc lập và các trang ngoài không nhận CSS này. Khi frontend đã có desktop mode thì client giữ chế độ của frontend. Cài app không cần thay image/container Docker.
 

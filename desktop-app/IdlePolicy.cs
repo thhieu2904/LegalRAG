@@ -5,8 +5,6 @@ namespace HccLongPhu;
 /// <summary>Idle-screen timing from admin-service (page "Màn chờ"). Minutes are what the admin types.</summary>
 internal sealed record IdleSettings(bool Enabled, int IdleMinutes, int AskSeconds)
 {
-    // Same defaults as admin-service before the admin first saves.
-    public static readonly IdleSettings Default = new(true, 2, 20);
     public static readonly IdleSettings Off = new(false, 2, 20);
 
     public TimeSpan IdleAfter => TimeSpan.FromMinutes(IdleMinutes);
@@ -25,9 +23,9 @@ internal sealed record IdleSettings(bool Enabled, int IdleMinutes, int AskSecond
                 !config.TryGetProperty("idle_minutes", out var minutes) || minutes.ValueKind != JsonValueKind.Number ||
                 !minutes.TryGetInt32(out var idleMinutes) ||
                 !config.TryGetProperty("ask_seconds", out var seconds) || seconds.ValueKind != JsonValueKind.Number ||
-                !seconds.TryGetInt32(out var askSeconds))
+                !seconds.TryGetInt32(out var askSeconds) || idleMinutes is < 1 or > 120 || askSeconds is < 10 or > 120)
                 return null;
-            return new(enabled.GetBoolean(), Math.Clamp(idleMinutes, 1, 120), Math.Clamp(askSeconds, 10, 120));
+            return new(enabled.GetBoolean(), idleMinutes, askSeconds);
         }
         catch (JsonException)
         {
@@ -49,6 +47,9 @@ internal sealed class IdleMonitor
 {
     private uint stateInput;
     private TimeSpan askStarted;
+    private double? previousVideoTime;
+    private bool playingVideo;
+    private TimeSpan? videoStoppedAt;
 
     public IdleState State { get; private set; } = IdleState.Active;
 
@@ -56,18 +57,27 @@ internal sealed class IdleMonitor
     /// <param name="inputStamp">Opaque stamp of the last input. A new value means new input.</param>
     /// <param name="now">Monotonic clock.</param>
     /// <param name="blocked">A modal window (Save dialog, message) is open: do not start asking.</param>
-    public IdleAction Update(TimeSpan sinceInput, uint inputStamp, TimeSpan now, IdleSettings settings, bool blocked = false)
+    public IdleAction Update(TimeSpan sinceInput, uint inputStamp, TimeSpan now, IdleSettings settings, bool blocked = false, double? videoTime = null)
     {
+        if (State != IdleState.Idle)
+        {
+            var advancing = videoTime is { } current && double.IsFinite(current) && current >= 0
+                && previousVideoTime is { } previous && current != previous;
+            previousVideoTime = videoTime is { } sample && double.IsFinite(sample) && sample >= 0 ? sample : null;
+            if (playingVideo && !advancing) videoStoppedAt = now;
+            playingVideo = advancing;
+            if (videoStoppedAt is { } stopped && now - stopped < sinceInput) sinceInput = now - stopped;
+        }
         switch (State)
         {
             case IdleState.Active:
-                if (!settings.Enabled || blocked || sinceInput < settings.IdleAfter) return IdleAction.None;
+                if (!settings.Enabled || blocked || playingVideo || sinceInput < settings.IdleAfter) return IdleAction.None;
                 State = IdleState.Asking;
                 stateInput = inputStamp;
                 askStarted = now;
                 return IdleAction.Ask;
             case IdleState.Asking:
-                if (inputStamp != stateInput || !settings.Enabled)
+                if (inputStamp != stateInput || !settings.Enabled || playingVideo)
                 {
                     State = IdleState.Active;
                     return IdleAction.CancelAsk;

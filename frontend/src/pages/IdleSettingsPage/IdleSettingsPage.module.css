@@ -25,3 +25,15 @@
 .tableWrap { overflow-x: auto; }
 .table { width: 100%; border-collapse: collapse; }
 .table th, .table td { text-align: left; padding: .5rem; border-bottom: 1px solid #e6ebf1; }
+
+.table input:not([type="checkbox"]), .table select { width: 100%; min-width: 110px; font: inherit; padding: .4rem; border: 1px solid #c9d3de; border-radius: 6px; }
+.table input[type="url"] { min-width: 170px; }
+.table input[type="checkbox"] { width: 20px; height: 20px; }
+.table input[aria-invalid="true"] { border-color: #9b1e2b; }
+.table small { display: block; margin-top: .3rem; }
+.invalid { color: #9b1e2b; }
+.warning { color: #815212; }
+.preview { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; }
+.preview::backdrop { background: #202b3c; }
+.page .closePreview { position: absolute; top: .5rem; right: .5rem; z-index: 1; }
+.table th { white-space: nowrap; }

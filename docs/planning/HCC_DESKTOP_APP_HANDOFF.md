@@ -10,7 +10,7 @@ Workspace: `D:\Personal\LegalRAG`. Ưu tiên đặt project mới trong thư m�
 
 Thực hiện giai đoạn local trước. Mục tiêu tiếp theo là một gói app dùng được trên máy server Windows, không phải viết một ứng dụng khác cho server. Không tạo chat/sub-agent mới, commit, push hoặc thay đổi production chỉ dựa vào tài liệu này.
 
-## 2. Ba lựa chọn người dùng đã xác nhận
+## 2. Lựa chọn người dùng đã xác nhận
 
 - Tên cửa sổ và shortcut: **Trung tâm HCC Long Phú**.
 - Dùng logo HCC hiện có làm icon cửa sổ/EXE/shortcut. Nguồn: `frontend/public/LOGO_HCC.jpg`. Không thiết kế lại logo hoặc dùng icon của dự án khác.
@@ -19,21 +19,24 @@ Thực hiện giai đoạn local trước. Mục tiêu tiếp theo là một gó
 - Mở cửa sổ ở trạng thái phóng to, vẫn có thu nhỏ, phóng to/khôi phục, đóng và co giãn. Không fullscreen/kiosk hoặc khóa người dùng vào app.
 - Shortcut app khác với BAT khởi động Docker. Giữ nguyên các launcher và shortcut hiện có; không tự ghi đè để thay chúng bằng app mới.
 
-## 3. P0: trải nghiệm app ngay từ bản đầu
+## 3. Trải nghiệm app Windows
 
-- Khung native C# với bốn tab ở đầu app. Không vẽ giao diện giả Chrome, thanh địa chỉ, tab trình duyệt giả hoặc khung website mô phỏng.
+- Khung native C# với sáu tab ở đầu app. Không vẽ giao diện giả Chrome, thanh địa chỉ, tab trình duyệt giả hoặc khung website mô phỏng.
 - Không hiển thị URL/domain thường trực, localhost, port, nhãn WebView2 hoặc thông số kỹ thuật trên UI sử dụng thông thường. URL nằm trong cấu hình điều hướng; người dùng chỉ cần chọn chức năng.
-- Không có header website lớn và một hàng bốn tab web lặp lại dưới hàng tab C#. Có thể giữ nhận diện gọn của app; nội dung và nhận diện của cổng nguồn thật không được giả mạo.
-- Giữ đúng tên, dấu tiếng Việt và thứ tự bốn tab. **Không đổi tab đầu thành Tiện ích HCC**, không đổi Chat AI thành tên khác:
+- Không có header website lớn và một hàng tab web lặp lại dưới hàng tab C#. Có thể giữ nhận diện gọn của app; nội dung và nhận diện của cổng nguồn thật không được giả mạo.
+- Giữ đúng tên, dấu tiếng Việt và thứ tự bốn tab đầu. **Không đổi tab đầu thành Tiện ích HCC**, không đổi Chat AI thành tên khác:
   1. **Văn bản thường gặp**
   2. **Cổng Dịch vụ công**
   3. **Chat AI**
   4. **Tra cứu hồ sơ**
+  5. **Thủ tục niêm yết**
+  6. **Video hướng dẫn**
 - Tải/lỗi/thử lại hiển thị bằng tên chức năng và ngôn ngữ dễ hiểu. Khi backend chưa chạy, app vẫn mở được; tab Chat AI báo chưa kết nối và cho thử lại, không giả vờ chat hoạt động.
 - Bấm một thủ tục thông thường trong tab đầu thì mở trang nguồn trong tab Cổng Dịch vụ công, giữ nguyên khung app. Không mặc định bật một cửa sổ Chrome bên ngoài cho thao tác này.
+- Màn chờ hiện sau hộp hỏi đếm ngược. App xóa phiên trước khi phủ trang màn chờ. Một chạm trở về Văn bản thường gặp. Video hướng dẫn đang phát và có tiến thời gian sẽ giữ phiên mở.
 - Không thêm UI nhãn demo/bản tạm. Tuy nhiên, tài liệu nghiệm thu phải ghi đúng chức năng chưa được kiểm tra.
 
-## 4. Đích của bốn tab và cấu hình hai máy
+## 4. Đích của sáu tab và cấu hình hai máy
 
 | Tab | Đích |
 | --- | --- |
@@ -42,6 +45,10 @@ Thực hiện giai đoạn local trước. Mục tiêu tiếp theo là một gó
 | Chat AI, cấu hình local | `http://localhost:3006/chat` |
 | Chat AI, cấu hình server | `http://localhost:3000/chat` |
 | Tra cứu hồ sơ | `https://dichvucong.gov.vn/tra-cuu-ho-so` |
+| Thủ tục niêm yết | Origin của ChatUrl + `/niem-yet` |
+| Video hướng dẫn | Origin của ChatUrl + `/video-huong-dan` |
+
+App đọc thời gian chờ qua `AdminApiUrl` và mở `/man-cho` trên origin ChatUrl. Hai tab cuối dùng profile nội bộ cùng Chat. Thẻ niêm yết mở liên kết hợp lệ trong tab Cổng Dịch vụ công.
 
 - Hai đích Chat AI là cấu hình dự kiến theo repo/triển khai trước đó; kiểm tra lại trước khi chạy hoặc đưa lên server. Không trỏ máy người dùng công khai đến localhost của máy phát triển.
 - Một codebase, cùng gói binary nếu tương thích; khác file cấu hình local/server. Không hardcode cổng dev vào bản đưa lên server hoặc bắt người dùng nhập URL vào thanh địa chỉ.

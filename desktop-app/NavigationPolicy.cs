@@ -14,6 +14,18 @@ internal static class NavigationPolicy
             && uri.Query.Contains("formalityId=", StringComparison.Ordinal);
     }
 
+    public const string ProcedureBoardPath = "/niem-yet";
+    public const string GuideVideosPath = "/video-huong-dan";
+
+    public static bool IsChatPage(string source, string path, AppConfig config) =>
+        Uri.TryCreate(source, UriKind.Absolute, out var uri) && string.IsNullOrEmpty(uri.UserInfo)
+        && SameOrigin(uri, config.ChatOrigin) && uri.AbsolutePath == path;
+
+    public static bool CanOpenPostedProcedure(string target, string source, AppConfig config) =>
+        IsChatPage(source, ProcedureBoardPath, config)
+        && Uri.TryCreate(target, UriKind.Absolute, out var destination) && destination.Scheme == Uri.UriSchemeHttps
+        && destination.IsWellFormedOriginalString() && CanNavigate(target, internalPane: false, config);
+
     public static bool CanNavigate(string target, bool internalPane, AppConfig config)
     {
         if (target == "about:blank") return true;

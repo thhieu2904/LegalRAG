@@ -1,66 +1,73 @@
 import catalog from '@/data/hccCatalog.json';
-import type { FeatureSlide, Slide, VideoSlide } from '@/services/idleScreenService';
+import type { FeatureSlide, IdleConfig, Procedure, ProcedureGroup, Slide, VideoSlide } from '@/services/idleScreenService';
 
-// Same catalog as hcc-portal (tab "Văn bản thường gặp"). scripts/test-idle-screen.cjs
-// fails when the copy drifts from hcc-portal/data/catalog.json.
-export interface Procedure { id: string; name: string; group: string; url: string; order: number }
-export const PROCEDURE_GROUPS: { id: string; name: string }[] = catalog.groups;
-export const PROCEDURES: Procedure[] = [...catalog.items].sort((a, b) => a.order - b.order);
-const GROUP_NAME = new Map(PROCEDURE_GROUPS.map((g) => [g.id, g.name]));
+export const PROCEDURE_GROUPS = catalog.groups as { id: ProcedureGroup; name: string }[];
+export const PROCEDURES: Procedure[] = [...catalog.items].sort((a, b) => a.order - b.order)
+  .map(({ id, name, group, url }, index) => ({ id, name, group: group as ProcedureGroup, url, selected: index < 18, custom: false }));
+
+export function selectedProcedures(config: Pick<IdleConfig, 'procedures'> | null): Procedure[] {
+  return (config?.procedures ?? PROCEDURES).filter((procedure) => procedure.selected);
+}
+
+export function procedureUrl(value: string): URL | null {
+  const input = value.trim();
+  const authority = input.split('/')[2];
+  if (!authority || /[@%]/.test(authority)) return null;
+  if (new TextEncoder().encode(input).length > 2000 || !/^https:\/\//i.test(input) || /[\s\\\p{Cc}]/u.test(input)) return null;
+  try {
+    const url = new URL(input);
+    const host = url.hostname.replace(/\.$/, '');
+    const labels = host.split('.');
+    if (url.port === '0' || labels.length < 2 || host.length > 253 ||
+        /^\d+$/.test(labels[labels.length - 1]!) ||
+        labels.some((label) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label))) return null;
+    return url;
+  } catch {
+    return null;
+  }
+}
 
 export type Frame =
   | { key: string; kind: 'qr'; seconds: number; items: Procedure[]; title: string }
-  | { key: string; kind: 'video'; slide: VideoSlide & { video_id: string } }
-  | { key: string; kind: 'feature'; slide: FeatureSlide };
+  | { key: string; kind: 'video'; slide: VideoSlide & { video_id: string }; title: string }
+  | { key: string; kind: 'feature'; slide: FeatureSlide; title: string };
 
-/**
- * The QR board is a display of what the kiosk offers, not meant for scanning
- * from afar, so every procedure is on one page, ordered by group.
- */
-export function boardItems(items: Procedure[]): Procedure[] {
-  const rank = new Map(PROCEDURE_GROUPS.map((g, i) => [g.id, i]));
-  return [...items].sort((a, b) => (rank.get(a.group) ?? 99) - (rank.get(b.group) ?? 99) || a.order - b.order);
-}
-
-/**
- * Even grid for the one-page board: fewest empty cells, then the shape closest to a
- * wide screen (about 1.4 columns per row). 18 → 6×3, 20 → 5×4.
- */
-export function boardGrid(n: number): { cols: number; rows: number } {
-  if (n <= 3) return { cols: Math.max(1, n), rows: 1 };
-  let best = { cols: 3, rows: Math.ceil(n / 3), score: Infinity };
-  for (let cols = 3; cols <= 6; cols++) {
-    const rows = Math.ceil(n / cols);
-    if (rows > 5) continue;
-    const score = (cols * rows - n) * 10 + Math.abs(cols - rows * 1.4);
-    if (score < best.score) best = { cols, rows, score };
-  }
-  return { cols: best.cols, rows: best.rows };
-}
-
-export function groupName(id: string): string {
-  return GROUP_NAME.get(id) ?? 'Khác';
-}
-
-export function buildFrames(slides: Slide[], procedures: Procedure[] = PROCEDURES): Frame[] {
+export function buildFrames(config: Pick<IdleConfig, 'slides' | 'procedures'>): Frame[] {
+  const items = selectedProcedures(config);
   const frames: Frame[] = [];
-  for (const slide of slides) {
+  for (const slide of config.slides) {
     if (!slide.enabled) continue;
+    const base = { key: slide.id, title: slide.title };
     if (slide.kind === 'qr') {
-      const items = boardItems(procedures.filter((p) => !slide.hidden_procedures.includes(p.id)));
-      if (items.length) frames.push({ key: slide.id, kind: 'qr', seconds: slide.seconds, items, title: slide.title });
+      frames.push({ ...base, kind: 'qr', seconds: slide.seconds, items });
     } else if (slide.kind === 'video') {
-      if (slide.video_id) frames.push({ key: slide.id, kind: 'video', slide: { ...slide, video_id: slide.video_id } });
+      if (slide.video_id) frames.push({ ...base, kind: 'video', slide: { ...slide, video_id: slide.video_id } });
     } else {
-      frames.push({ key: slide.id, kind: 'feature', slide });
+      frames.push({ ...base, kind: 'feature', slide });
     }
   }
   return frames;
 }
 
-/** Seconds a frame stays on screen. Infinity = until the video ends. */
-export function frameSeconds(frame: Frame): number {
-  if (frame.kind === 'qr') return frame.seconds;
-  if (frame.kind === 'feature') return frame.slide.seconds;
-  return frame.slide.max_seconds > 0 ? frame.slide.max_seconds : Infinity;
+export const FALLBACK_QR: Slide = { id: 'qr', kind: 'qr', enabled: true, title: 'Bảng QR', seconds: 30 };
+
+export function clockText(nextTitle: string, duration: number, elapsed: number): string {
+  const remaining = Number.isFinite(duration) && duration > 0 ? ` · ${Math.max(0, Math.ceil(duration - elapsed))} giây` : '';
+  return `Tiếp theo: ${nextTitle}${remaining}`;
+}
+
+export function boardLayout(count: number, width: number, height: number, portrait: boolean) {
+  const gap = Math.min(16, Math.max(2, Math.floor(Math.min(width, height) / (count > 40 ? 150 : 65))));
+  const fixed = count === 18 ? (portrait ? 3 : 6) : 0;
+  let best = { cols: 1, rows: Math.max(1, count), font: 1, qr: -Infinity, labelHeight: 3, gap };
+  for (let cols = fixed || 1; cols <= (fixed || count); cols++) {
+    const rows = Math.ceil(count / cols);
+    const w = (width - (cols - 1) * gap) / cols;
+    const h = (height - (rows - 1) * gap) / rows;
+    const font = Math.max(1, Math.min(22, Math.floor(Math.min(w, h) / 10)));
+    const labelHeight = Math.ceil(font * 2.4);
+    const qr = Math.floor(Math.min(w - 10, h - labelHeight - 10));
+    if (qr > best.qr) best = { cols, rows, font, qr, labelHeight, gap };
+  }
+  return best;
 }

@@ -16,9 +16,12 @@ Document management and ingestion orchestrator.
 - `GET /documents` - List documents
 - `DELETE /documents/{id}` - Delete document
 
-## Màn chờ kiosk
+## Màn chờ và hai tab kiosk
 
-- `GET/PUT /admin/idle-screen/config` (cần đăng nhập): bật/tắt, `idle_minutes`, `ask_seconds`, danh sách slide. PUT gửi kèm `version`, trả 409 nếu người khác vừa lưu.
-- `GET/POST /admin/idle-screen/videos`, `PATCH/DELETE /admin/idle-screen/videos/{id}`: video MP4/WebM tối đa 100 MB, lưu MinIO qua storage-service ở `idle_videos/{id}/`. Không xóa được video đang dùng trong slide đã lưu.
-- Công khai cho kiosk: `GET /idle-screen/config`, `GET /idle-screen/videos/{id}` (bản sao cục bộ trong `IDLE_VIDEO_CACHE`, hỗ trợ Range).
-- Bảng `idle_screen_settings`, `idle_videos` tự tạo khi dùng lần đầu.
+- Admin đăng nhập để quản lý cấu hình qua `GET/PUT /admin/idle-screen/config`. PUT gửi kèm `version` và trả 409 nếu người khác vừa lưu. Cấu hình gồm thời gian chờ, slide và danh sách thủ tục dùng chung.
+- `procedures: null` dùng 18 mục đầu của danh mục mặc định. Danh sách đã lưu áp dụng cho màn chờ và tab Thủ tục niêm yết. Tối đa 200 mục, tên tối đa 160 ký tự, URL HTTPS có tên miền, gồm bốn nhóm Hộ tịch, Chứng thực, Kinh doanh và Đất đai.
+- Kho video dùng `GET/POST /admin/idle-screen/videos` và `PATCH/DELETE /admin/idle-screen/videos/{id}`. Video MP4/WebM tối đa 100 MB, lưu MinIO qua storage-service ở `idle_videos/{id}/`. Chỉ xóa được video sau khi đã gỡ khỏi các slide và lưu cấu hình.
+- Kiosk đọc `GET /idle-screen/config` và `GET /idle-screen/videos` công khai. Danh sách video chỉ có `id`, `name` và `content_type`. `GET /idle-screen/videos/{id}` dùng bản sao trong `IDLE_VIDEO_CACHE` và hỗ trợ Range.
+- Bảng `idle_screen_settings` và `idle_videos` được tạo khi dùng lần đầu.
+
+Máy phát triển có thể chạy riêng router bằng `scripts/dev/idle-dev.py`. Xem [cách chạy cùng frontend và app Windows](../desktop-app/README.md#thử-màn-chờ-và-hai-tab-mới-trên-máy-phát-triển).

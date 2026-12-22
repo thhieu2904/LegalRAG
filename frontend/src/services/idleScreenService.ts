@@ -2,9 +2,21 @@ import axios from 'axios';
 import { ADMIN_SERVICE_URL, apiClient } from '@/services/api/client';
 
 // Mirrors admin-service/src/idle/models.py.
-export const TAB_NAMES = ['Văn bản thường gặp', 'Cổng Dịch vụ công', 'Chat AI', 'Tra cứu hồ sơ'] as const;
+export const TAB_NAMES = ['Văn bản thường gặp', 'Cổng Dịch vụ công', 'Chat AI', 'Tra cứu hồ sơ', 'Thủ tục niêm yết', 'Video hướng dẫn'] as const;
 export type TabName = (typeof TAB_NAMES)[number];
 export type FeatureIcon = 'chat' | 'portal' | 'dvc' | 'lookup' | 'form';
+
+export type FeatureImage = '' | 'chat' | 'portal' | 'portal-full';
+export type ProcedureGroup = 'civil' | 'certification' | 'business' | 'land';
+
+export interface Procedure {
+  id: string;
+  name: string;
+  group: ProcedureGroup;
+  url: string;
+  selected: boolean;
+  custom: boolean;
+}
 
 export interface QrSlide {
   id: string;
@@ -13,7 +25,6 @@ export interface QrSlide {
   title: string;
   /** Seconds the board (all procedures on one page) stays on screen. */
   seconds: number;
-  hidden_procedures: string[];
 }
 
 export interface VideoSlide {
@@ -36,6 +47,7 @@ export interface FeatureSlide {
   points: string[];
   tab_name: TabName;
   icon: FeatureIcon;
+  image: FeatureImage;
   seconds: number;
 }
 
@@ -46,6 +58,7 @@ export interface IdleConfig {
   idle_minutes: number;
   ask_seconds: number;
   slides: Slide[];
+  procedures: Procedure[] | null;
 }
 
 export interface IdleConfigState {
@@ -55,11 +68,14 @@ export interface IdleConfigState {
   config: IdleConfig;
 }
 
-export interface IdleVideo {
+export interface PublicIdleVideo {
   id: string;
   name: string;
-  size: number;
   content_type: string;
+}
+
+export interface IdleVideo extends PublicIdleVideo {
+  size: number;
   created_at: string;
 }
 
@@ -78,7 +94,7 @@ export function idleError(error: unknown, fallback: string): string {
   return fallback;
 }
 
-export function newSlideId(kind: Slide['kind']): string {
+export function newIdleId(kind: Slide['kind'] | 'procedure'): string {
   return `${kind}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
@@ -86,6 +102,9 @@ export const idleScreenService = {
   /** Public feed read by the kiosk's idle page (no admin login). */
   async publicConfig(signal?: AbortSignal) {
     return (await axios.get<IdleConfigState>(`${ADMIN_SERVICE_URL}/idle-screen/config`, { signal, timeout: 10000 })).data;
+  },
+  async publicVideos(signal?: AbortSignal) {
+    return (await axios.get<{ items: PublicIdleVideo[] }>(`${ADMIN_SERVICE_URL}/idle-screen/videos`, { signal, timeout: 10000 })).data.items;
   },
   async config(signal?: AbortSignal) {
     return (await apiClient.get<IdleConfigState>('/admin/idle-screen/config', { signal })).data;

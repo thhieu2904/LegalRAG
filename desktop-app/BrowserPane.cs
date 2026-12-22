@@ -66,6 +66,9 @@ internal sealed class BrowserPane : Panel
         if (InternalPane)
             await View.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(DesktopModeScript.Build(owner.Config, owner.SavedVoiceSettings));
         owner.ConfigureBrowser(View.CoreWebView2, InternalPane, FunctionName);
+        owner.ConfigurePaneShortcuts(View);
+        if (InternalPane && NavigationPolicy.IsChatPage(HomeUrl, NavigationPolicy.GuideVideosPath, owner.Config))
+            owner.ConfigureGuideFullscreen(View.CoreWebView2);
         View.CoreWebView2.NavigationStarting += (_, args) =>
         {
             if (!NavigationPolicy.CanNavigate(args.Uri, InternalPane, owner.Config))

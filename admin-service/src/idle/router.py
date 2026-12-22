@@ -105,6 +105,14 @@ def install_idle_screen(app, connect=None, storage_url=None, *, db=None, storage
     def public_config():
         return current()
 
+    @public.get('/videos')
+    def public_videos():
+        try:
+            videos = db.list_videos()
+        except Exception as error:
+            raise unavailable(error) from error
+        return {'items': [{key: video[key] for key in ('id', 'name', 'content_type')} for video in videos]}
+
     @public.get('/videos/{video_id}')
     def play_video(video_id: UUID):
         try:

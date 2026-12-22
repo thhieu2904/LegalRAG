@@ -46,14 +46,16 @@ internal sealed class OptionalUrlConverter : JsonConverter<string>
 }
 
 internal sealed record LaunchOptions(string ConfigPath, string DataDirectory, bool Qa, int? DebugPort,
-    System.Drawing.Size? QaWindowSize, string? ServerCaptureDirectory, string? SuiteDirectory, string? CleanupQaDirectory = null)
+    System.Drawing.Size? QaWindowSize, string? ServerCaptureDirectory, string? SuiteDirectory, string? CleanupQaDirectory = null, bool QaIdle = false)
 {
     public static LaunchOptions Parse(string[] args)
     {
         var config = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
         var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "HccLongPhu", "BrowserData");
+        var defaultData = data;
         var qa = args.Contains("--qa");
+        var qaIdle = false;
         int? debugPort = null;
         System.Drawing.Size? qaSize = null;
         string? serverCaptureDirectory = null;
@@ -64,6 +66,7 @@ internal sealed record LaunchOptions(string ConfigPath, string DataDirectory, bo
             switch (args[i])
             {
                 case "--qa": break;
+                case "--qa-idle" when qa: qaIdle = true; break;
                 case "--config" when i + 1 < args.Length: config = Path.GetFullPath(args[++i]); break;
                 case "--data-dir" when i + 1 < args.Length: data = Path.GetFullPath(args[++i]); break;
                 case "--qa-debug-port" when qa && i + 1 < args.Length:
@@ -90,7 +93,13 @@ internal sealed record LaunchOptions(string ConfigPath, string DataDirectory, bo
         }
         if (qa && !args.Contains("--data-dir"))
             throw new ArgumentException("Phiên QA cần thư mục dữ liệu riêng.");
-        return new(config, data, qa, debugPort, qaSize, serverCaptureDirectory, suiteDirectory, cleanupQaDirectory);
+        if (qaIdle)
+        {
+            var relative = Path.GetRelativePath(defaultData, data);
+            if (relative == "." || (!Path.IsPathRooted(relative) && relative != ".." && !relative.StartsWith("..\\", StringComparison.Ordinal)))
+                throw new ArgumentException("Phiên QA màn chờ cần thư mục nằm ngoài hồ sơ đang dùng.");
+        }
+        return new(config, data, qa, debugPort, qaSize, serverCaptureDirectory, suiteDirectory, cleanupQaDirectory, qaIdle);
     }
 
     internal CleanupOptions? CreateCleanupOptions(AppConfig config, string? appDirectory = null, string? localAppData = null)

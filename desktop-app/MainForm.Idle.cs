@@ -27,6 +27,8 @@ internal sealed partial class MainForm
     [StructLayout(LayoutKind.Sequential)]
     private struct LastInputInfo { public uint Size; public uint Time; }
     [DllImport("user32.dll")] private static extern bool GetLastInputInfo(ref LastInputInfo info);
+    // Same clock as GetLastInputInfo. Environment.TickCount skips sleep time on .NET 11 and later.
+    [DllImport("kernel32.dll")] private static extern uint GetTickCount();
     [DllImport("user32.dll")] private static extern bool IsWindowEnabled(IntPtr window);
 
     /// <summary>Voice choice kept across wipes. Not personal data; everything else is cleared.</summary>
@@ -37,8 +39,8 @@ internal sealed partial class MainForm
     private void InitializeIdle()
     {
         SavedVoiceSettings = ReadVoiceFile();
-        // QA runs drive the app without real input, so they never go idle. Off without AdminApiUrl.
-        if (options.Qa || CleanupOptions.ParseApi(Config.AdminApiUrl) is not { } api) return;
+        // QA uses its own profile and opts in to session resets explicitly.
+        if ((options.Qa && !options.QaIdle) || CleanupOptions.ParseApi(Config.AdminApiUrl) is not { } api) return;
         idleSource = new IdleSettingsSource(api, Path.Combine(options.DataDirectory, "idle-settings.json"));
         idleTimer.Tick += async (_, _) => await IdleTickAsync();
     }
@@ -55,37 +57,37 @@ internal sealed partial class MainForm
         var info = new LastInputInfo { Size = (uint)Marshal.SizeOf<LastInputInfo>() };
         if (!GetLastInputInfo(ref info)) return (TimeSpan.Zero, 0);
         // Both counters wrap after 49.7 days; unsigned subtraction handles it.
-        return (TimeSpan.FromMilliseconds((double)unchecked((uint)Environment.TickCount - info.Time)), info.Time);
+        return (TimeSpan.FromMilliseconds((double)unchecked(GetTickCount() - info.Time)), info.Time);
     }
 
     private async Task IdleTickAsync()
     {
         if (idleBusy || IsDisposed || !IsHandleCreated || idleSource is null) return;
-        var settings = idleSource.Current;
-        var (since, stamp) = LastInput();
-        // A Save dialog or message box disables this window. Wiping under it would pull the WebView away.
-        var blocked = !IsWindowEnabled(Handle) || WindowState == FormWindowState.Minimized;
-        switch (idleMonitor.Update(since, stamp, idleClock.Elapsed, settings, blocked))
+        idleBusy = true;
+        try
         {
-            case IdleAction.Ask:
-                ShowAsk();
-                break;
-            case IdleAction.CancelAsk:
-                HideAsk();
-                break;
-            case IdleAction.ShowIdle:
-                HideAsk();
-                await EnterIdleAsync();
-                break;
-            case IdleAction.ExitIdle:
-                ExitIdle();
-                break;
+            var settings = idleSource.Current;
+            var videoTime = settings.Enabled && SelectedGuideBrowser() is { } guide ? await ReadGuideTimeAsync(guide) : null;
+            if (IsDisposed || !IsHandleCreated) return;
+            var (since, stamp) = LastInput();
+            var blocked = !IsWindowEnabled(Handle) || WindowState == FormWindowState.Minimized;
+            switch (idleMonitor.Update(since, stamp, idleClock.Elapsed, settings, blocked, videoTime))
+            {
+                case IdleAction.Ask: ShowAsk(); break;
+                case IdleAction.CancelAsk: HideAsk(); break;
+                case IdleAction.ShowIdle:
+                    HideAsk();
+                    await EnterIdleAsync();
+                    break;
+                case IdleAction.ExitIdle: ExitIdle(); break;
+            }
+            if (idleMonitor.State == IdleState.Asking && askCountdown is not null)
+            {
+                var left = idleMonitor.SecondsLeft(idleClock.Elapsed, settings);
+                askCountdown.Text = $"Sau {left} giây, màn hình trở về màn chờ và thông tin bạn đã nhập sẽ được xóa.";
+            }
         }
-        if (idleMonitor.State == IdleState.Asking && askCountdown is not null)
-        {
-            var left = idleMonitor.SecondsLeft(idleClock.Elapsed, settings);
-            askCountdown.Text = $"Sau {left} giây, màn hình trở về màn chờ và thông tin bạn đã nhập sẽ được xóa.";
-        }
+        finally { idleBusy = false; }
     }
 
     // ---- "Bạn còn đang sử dụng?" ----
@@ -132,9 +134,10 @@ internal sealed partial class MainForm
 
     private async Task EnterIdleAsync()
     {
-        idleBusy = true;
         try
         {
+            if (SelectedGuideBrowser() is { } guide) await LeaveGuideVideoAsync(guide, pause: true);
+            SetGuideFullscreen(false);
             await WipeSessionAsync();
             await ShowIdleCoverAsync();
             // Load the first tab behind the cover so one touch shows it at once.
@@ -144,10 +147,6 @@ internal sealed partial class MainForm
         catch (Exception error) when (error is not OutOfMemoryException)
         {
             Trace.WriteLine($"Idle screen failed: {error.GetType().Name}");
-        }
-        finally
-        {
-            idleBusy = false;
         }
     }
 

@@ -9,12 +9,13 @@ internal sealed partial class MainForm : Form
 {
     public const string AppName = "Trung tâm HCC Long Phú";
     public static readonly Color Accent = Color.FromArgb(155, 30, 43);
-    private static readonly string[] TabNames = ["Văn bản thường gặp", "Cổng Dịch vụ công", "Chat AI", "Tra cứu hồ sơ"];
+    private static readonly string[] TabNames = ["Văn bản thường gặp", "Cổng Dịch vụ công", "Chat AI", "Tra cứu hồ sơ", "Thủ tục niêm yết", "Video hướng dẫn"];
+    private const int GuideVideosTab = 5;
     private readonly LaunchOptions options;
     private readonly CleanupAgent? cleanup;
     private readonly Dictionary<string, Task<CoreWebView2Environment>> environments = new();
-    private readonly BrowserPane?[] panes = new BrowserPane?[4];
-    private readonly Button[] tabs = new Button[4];
+    private readonly BrowserPane?[] panes = new BrowserPane?[TabNames.Length];
+    private readonly Button[] tabs = new Button[TabNames.Length];
     private readonly Panel content = new() { Dock = DockStyle.Fill, BackColor = Color.FromArgb(244, 246, 250), Padding = new Padding(14, 8, 14, 14) };
     private readonly Button back = ToolbarButton("Quay lại");
     private readonly Button home = ToolbarButton("Trang đầu");
@@ -57,11 +58,11 @@ internal sealed partial class MainForm : Form
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 0));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        var tabRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1,
+        var tabRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = TabNames.Length, RowCount = 1,
             Padding = new Padding(14, 12, 14, 6), BackColor = Color.FromArgb(244, 246, 250), Margin = Padding.Empty };
-        for (var i = 0; i < 4; i++)
+        for (var i = 0; i < tabs.Length; i++)
         {
-            tabRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
+            tabRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / tabs.Length));
             var index = i;
             tabs[i] = new SoftButton { NavigationIcon = i, Text = TabNames[i], AccessibleName = TabNames[i], Dock = DockStyle.Fill,
                 FlatStyle = FlatStyle.Flat, BackColor = Color.White, ForeColor = Accent,
@@ -97,6 +98,7 @@ internal sealed partial class MainForm : Form
         Shown += async (_, _) =>
         {
             cleanup?.Start();
+            ApplyChrome(fullscreen: false);
             WindowState = options.QaWindowSize.HasValue ? FormWindowState.Normal : FormWindowState.Maximized;
             if (options.QaWindowSize is Size qaSize) Size = qaSize;
             await SelectTabAsync(0);
@@ -111,7 +113,7 @@ internal sealed partial class MainForm : Form
         Resize += (_, _) => RecordQa();
         KeyDown += async (_, e) =>
         {
-            if (e.Control && e.KeyCode >= Keys.D1 && e.KeyCode <= Keys.D4)
+            if (e.Control && e.KeyCode >= Keys.D1 && e.KeyCode <= Keys.D6)
             { e.Handled = true; await SelectTabAsync(e.KeyCode - Keys.D1); }
         };
     }
@@ -127,7 +129,14 @@ internal sealed partial class MainForm : Form
 
     public async Task SelectTabAsync(int index)
     {
-        if (IsDisposed) return;
+        if (IsDisposed || (idleCover?.Visible == true && index != 0)) return;
+        if (selected == GuideVideosTab && index != selected)
+        {
+            var video = SelectedGuideBrowser();
+            selected = index;
+            SetGuideFullscreen(false);
+            if (video is not null) _ = LeaveGuideVideoAsync(video, pause: true);
+        }
         selected = index;
         for (var i = 0; i < tabs.Length; i++)
         {
@@ -140,8 +149,10 @@ internal sealed partial class MainForm : Form
         var created = panes[index] is null;
         if (created)
         {
-            var urls = new[] { Config.PortalUrl, Config.PublicServicesUrl, Config.DesktopChatUrl, Config.DossierLookupUrl };
-            var environmentKeys = new[] { "portal", "dvc", "internal", "dvc" };
+            var urls = new[] { Config.PortalUrl, Config.PublicServicesUrl, Config.DesktopChatUrl, Config.DossierLookupUrl,
+                new Uri(Config.ChatOrigin, NavigationPolicy.ProcedureBoardPath).AbsoluteUri,
+                new Uri(Config.ChatOrigin, NavigationPolicy.GuideVideosPath).AbsoluteUri };
+            var environmentKeys = new[] { "portal", "dvc", "internal", "dvc", "internal", "internal" };
             var pane = new BrowserPane(this, TabNames[index], urls[index], environmentKeys[index]);
             panes[index] = pane;
             content.Controls.Add(pane);
@@ -152,6 +163,18 @@ internal sealed partial class MainForm : Form
         RecordQa();
         if (index == 2) _ = CheckHealthAsync();
         if (created) await panes[index]!.NavigateAsync(panes[index]!.HomeUrl);
+    }
+
+    public void ConfigurePaneShortcuts(WebView2 view)
+    {
+        // WebView2 raises KeyDown on the control for Ctrl shortcuts; the form's KeyPreview does not see them.
+        view.KeyDown += (_, e) =>
+        {
+            if (!e.Control || e.Alt || e.KeyCode < Keys.D1 || e.KeyCode > Keys.D6) return;
+            e.Handled = true;
+            var index = e.KeyCode - Keys.D1;
+            BeginInvoke(new Action(() => _ = SelectTabAsync(index)));
+        };
     }
 
     public Task<CoreWebView2Environment> GetEnvironmentAsync(string key)
@@ -201,7 +224,13 @@ internal sealed partial class MainForm : Form
             e.Handled = true;
             try
             {
-                if (NavigationPolicy.IsProcedure(e.Uri, core.Source, Config))
+                var postedProcedure = NavigationPolicy.IsChatPage(core.Source, NavigationPolicy.ProcedureBoardPath, Config);
+                if (postedProcedure && !NavigationPolicy.CanOpenPostedProcedure(e.Uri, e.OriginalSourceFrameInfo.Source, Config))
+                {
+                    ShowBlockedNavigation();
+                    return;
+                }
+                if (postedProcedure || NavigationPolicy.IsProcedure(e.Uri, core.Source, Config))
                 {
                     await SelectTabAsync(1);
                     await panes[1]!.NavigateAsync(e.Uri);
@@ -257,7 +286,7 @@ internal sealed partial class MainForm : Form
         if (IsDisposed || selected < 0) return;
         status.Text = Current?.Status ?? $"Đang mở {TabNames[selected]}…";
         back.Enabled = Current?.View?.CoreWebView2?.CanGoBack == true;
-        var showBackendNotice = selected == 2 && backendChecked && !backendAvailable;
+        var showBackendNotice = !guideFullscreen && selected == 2 && backendChecked && !backendAvailable;
         layout.RowStyles[2].Height = showBackendNotice ? 42 * DeviceDpi / 96f : 0;
         backendNotice.Visible = showBackendNotice;
         backendMessage.Text = "Chat AI chưa kết nối. Kiểm tra dịch vụ rồi bấm Thử lại.";
@@ -286,7 +315,8 @@ internal sealed partial class MainForm : Form
                     failed = p?.Failed ?? false, visible = p?.Visible ?? false,
                     bounds = new { x = tabs[i].Left, y = tabs[i].Top, width = tabs[i].Width, height = tabs[i].Height },
                     fontSize = ((SoftButton)tabs[i]).RenderedFontSize, textWidth = ((SoftButton)tabs[i]).RenderedTextWidth,
-                    availableTextWidth = ((SoftButton)tabs[i]).AvailableTextWidth }),
+                    availableTextWidth = ((SoftButton)tabs[i]).AvailableTextWidth,
+                    textHeight = ((SoftButton)tabs[i]).RenderedTextHeight, availableTextHeight = ((SoftButton)tabs[i]).AvailableTextHeight }),
             };
             File.WriteAllText(Path.Combine(options.DataDirectory, "qa-state.json"), JsonSerializer.Serialize(snapshot,
                 new JsonSerializerOptions { WriteIndented = true }));

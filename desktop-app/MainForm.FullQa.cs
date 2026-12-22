@@ -99,7 +99,7 @@ internal sealed partial class MainForm
             var initial=panes.Count(p=>p?.View?.CoreWebView2 is not null);
             if(initial!=1)throw new Exception("Tabs were not created lazily.");
             WindowState=FormWindowState.Normal;Size=new Size(900,640);await Task.Delay(700);
-            if(tabs.Cast<SoftButton>().Any(b=>b.RenderedTextWidth>b.AvailableTextWidth))throw new Exception("A tab label is clipped.");
+            if(tabs.Cast<SoftButton>().Any(b=>b.RenderedTextWidth>b.AvailableTextWidth || b.RenderedTextHeight>b.AvailableTextHeight))throw new Exception("A tab label is clipped.");
             SuiteShot("01-native-minimum.png");WindowState=FormWindowState.Minimized;await Task.Delay(150);
             if(WindowState!=FormWindowState.Minimized)throw new Exception("Minimize failed.");
             WindowState=FormWindowState.Maximized;await Task.Delay(400);SuiteShot("02-native-maximized.png");

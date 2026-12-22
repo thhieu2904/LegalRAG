@@ -1,13 +1,12 @@
-import { useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  idleError, idleScreenService, MAX_VIDEO_BYTES, newSlideId, TAB_NAMES,
-  type FeatureIcon, type IdleConfig, type IdleVideo, type Slide, type TabName,
+  idleError, idleScreenService, MAX_VIDEO_BYTES, newIdleId, TAB_NAMES,
+  type FeatureIcon, type FeatureImage, type IdleConfig, type IdleVideo, type Procedure, type ProcedureGroup, type Slide, type TabName,
 } from '@/services/idleScreenService';
-import { PROCEDURES, groupName, buildFrames } from '@/pages/IdleScreen/slides';
+import { PROCEDURES, PROCEDURE_GROUPS, procedureUrl, selectedProcedures, buildFrames } from '@/pages/IdleScreen/slides';
+import { QrCode } from '@/pages/IdleScreen/QrCode';
+import { IdleScreen } from '@/pages/IdleScreen/IdleScreen';
 import styles from './IdleSettingsPage.module.css';
-
-// Admin page "Màn chờ". Functional first; the layout will be polished later.
 
 const KIND_LABEL: Record<Slide['kind'], string> = { qr: 'Bảng QR thủ tục', video: 'Video', feature: 'Giới thiệu tính năng' };
 const ICONS: { id: FeatureIcon; label: string }[] = [
@@ -20,10 +19,10 @@ function mb(bytes: number) {
 }
 
 function blankSlide(kind: Slide['kind']): Slide {
-  const id = newSlideId(kind);
-  if (kind === 'qr') return { id, kind, enabled: true, title: 'Bảng niêm yết thủ tục', seconds: 20, hidden_procedures: [] };
+  const id = newIdleId(kind);
+  if (kind === 'qr') return { id, kind, enabled: true, title: 'Bảng QR', seconds: 30 };
   if (kind === 'video') return { id, kind, enabled: true, title: 'Video hướng dẫn', video_id: null, max_seconds: 0, sound: false };
-  return { id, kind, enabled: true, title: 'Tính năng mới', description: '', points: [], tab_name: 'Chat AI', icon: 'chat', seconds: 12 };
+  return { id, kind, enabled: true, title: 'Tính năng mới', description: '', points: [], tab_name: 'Chat AI', icon: 'chat', image: '', seconds: 12 };
 }
 
 function NumberField({ label, value, min, max, onChange, hint }: {
@@ -38,7 +37,10 @@ function NumberField({ label, value, min, max, onChange, hint }: {
 }
 
 export default function IdleSettingsPage() {
+  const previewDialog = useRef<HTMLDialogElement>(null);
+  const [preview, setPreview] = useState(false);
   const [version, setVersion] = useState(0);
+  const latestConfig = useRef<IdleConfig | null>(null);
   const [config, setConfig] = useState<IdleConfig | null>(null);
   const [videos, setVideos] = useState<IdleVideo[]>([]);
   const [dirty, setDirty] = useState(false);
@@ -50,6 +52,7 @@ export default function IdleSettingsPage() {
     try {
       const [state, items] = await Promise.all([idleScreenService.config(signal), idleScreenService.videos(signal)]);
       setVersion(state.version);
+      latestConfig.current = state.config;
       setConfig(state.config);
       setVideos(items);
       setDirty(false);
@@ -71,11 +74,19 @@ export default function IdleSettingsPage() {
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
+  useEffect(() => { if (preview) previewDialog.current?.showModal(); }, [preview]);
+
   if (!config) {
     return <div className={styles.page}><h1>Màn chờ</h1>{message ? <p className={styles.error}>{message.text}</p> : <p>Đang tải…</p>}</div>;
   }
 
-  const change = (next: Partial<IdleConfig>) => { setConfig({ ...config, ...next }); setDirty(true); setMessage(null); };
+  const change = (next: Partial<IdleConfig>) => {
+    const draft = { ...config, ...next };
+    latestConfig.current = draft;
+    setConfig(draft);
+    setDirty(true);
+    setMessage(null);
+  };
   const changeSlide = (index: number, next: Partial<Slide>) =>
     change({ slides: config.slides.map((s, i) => (i === index ? { ...s, ...next } as Slide : s)) });
   const move = (index: number, step: number) => {
@@ -86,14 +97,20 @@ export default function IdleSettingsPage() {
     change({ slides });
   };
 
+  const procedures = config.procedures ?? PROCEDURES;
+  const invalidProcedures = procedures.some((item) => !item.name.trim() || !procedureUrl(item.url));
   const save = async () => {
+    if (invalidProcedures) return;
     setBusy(true);
     try {
       const state = await idleScreenService.save(version, config);
       setVersion(state.version);
-      setConfig(state.config);
-      setDirty(false);
-      setMessage({ text: 'Đã lưu. Kiosk dùng cấu hình mới ở lần chờ tiếp theo (tối đa 1 phút để app nhận thời gian chờ mới).' });
+      if (latestConfig.current === config) {
+        latestConfig.current = state.config;
+        setConfig(state.config);
+        setDirty(false);
+      }
+      setMessage({ text: 'Đã lưu. Các trang đang mở nhận cấu hình mới trong khoảng 5 phút.' });
     } catch (error) {
       setMessage({ text: idleError(error, 'Chưa lưu được. Thử lại.'), error: true });
     } finally {
@@ -107,9 +124,9 @@ export default function IdleSettingsPage() {
     setUpload({ ...upload, progress: 0 });
     try {
       const video = await idleScreenService.upload(upload.file, upload.name, (progress) => setUpload((u) => ({ ...u, progress })));
-      setVideos([video, ...videos]);
+      setVideos((current) => [video, ...current]);
       setUpload({ file: null, name: '', progress: null });
-      setMessage({ text: `Đã tải lên "${video.name}". Thêm slide Video để đưa vào màn chờ.` });
+      setMessage({ text: `Đã tải lên "${video.name}". Video đã có trong tab Video hướng dẫn.` });
     } catch (error) {
       setUpload((u) => ({ ...u, progress: null }));
       setMessage({ text: idleError(error, 'Chưa tải lên được video.'), error: true });
@@ -120,19 +137,29 @@ export default function IdleSettingsPage() {
     if (!window.confirm(`Xóa video "${video.name}"?`)) return;
     try {
       await idleScreenService.remove(video.id);
-      setVideos(videos.filter((v) => v.id !== video.id));
+      setVideos((current) => current.filter((v) => v.id !== video.id));
     } catch (error) {
       setMessage({ text: idleError(error, 'Chưa xóa được video.'), error: true });
     }
   };
 
-  const frameCount = buildFrames(config.slides).length;
+  const renameVideo = async (id: string, name: string) => {
+    try {
+      const item = await idleScreenService.rename(id, name);
+      setVideos((current) => current.map((video) => video.id === id ? item : video));
+      setMessage({ text: 'Đã đổi tên video.' });
+    } catch (error) {
+      setMessage({ text: idleError(error, 'Chưa đổi được tên video.'), error: true });
+    }
+  };
+
+  const frameCount = buildFrames(config).length;
   return <div className={styles.page}>
     <div className={styles.header}>
       <h1>Màn chờ</h1>
       <div className={styles.actions}>
-        <a className={styles.secondary} href="/man-cho?preview=1" target="_blank" rel="noreferrer">Xem trước (bản đã lưu)</a>
-        <button type="button" className={styles.primary} disabled={busy || !dirty} onClick={() => void save()}>
+        <button type="button" disabled={invalidProcedures} onClick={() => setPreview(true)}>Xem trước</button>
+        <button type="button" className={styles.primary} disabled={busy || !dirty || invalidProcedures} onClick={() => void save()}>
           {busy ? 'Đang lưu…' : dirty ? 'Lưu thay đổi' : 'Đã lưu'}
         </button>
       </div>
@@ -151,6 +178,11 @@ export default function IdleSettingsPage() {
         <NumberField label='Hỏi "Bạn còn đang sử dụng?" trong (giây)' value={config.ask_seconds} min={10} max={120}
           onChange={(ask_seconds) => change({ ask_seconds })} hint="Hết giờ: xóa phiên của người trước rồi hiện màn chờ" />
       </div>
+    </section>
+
+    <section className={styles.section}>
+      <ProcedureSettings items={procedures} count={selectedProcedures(config).length}
+        onChange={(items) => change({ procedures: items })} />
     </section>
 
     <section className={styles.section}>
@@ -181,8 +213,6 @@ export default function IdleSettingsPage() {
             {slide.kind !== 'video' && <NumberField label={slide.kind === 'qr' ? 'Bảng QR hiện trong (giây)' : 'Hiện trong (giây)'}
               value={slide.seconds} min={5} max={600} onChange={(seconds) => changeSlide(index, { seconds })} />}
           </div>
-          {slide.kind === 'qr' && <SlideQr hidden={slide.hidden_procedures}
-            onChange={(hidden_procedures) => changeSlide(index, { hidden_procedures })} />}
           {slide.kind === 'video' && <div className={styles.row}>
             <label className={styles.field}><span>Video</span>
               <select value={slide.video_id ?? ''} onChange={(e) => changeSlide(index, { video_id: e.target.value || null })}>
@@ -207,6 +237,11 @@ export default function IdleSettingsPage() {
                 <select value={slide.tab_name} onChange={(e) => changeSlide(index, { tab_name: e.target.value as TabName })}>
                   {TAB_NAMES.map((name) => <option key={name}>{name}</option>)}
                 </select></label>
+              <label className={styles.field}><span>Ảnh minh họa</span>
+                <select value={slide.image ?? ''} onChange={(e) => changeSlide(index, { image: e.target.value as FeatureImage })}>
+                  <option value="">Dùng biểu tượng</option><option value="chat">Chat AI</option>
+                  <option value="portal">Thủ tục thường gặp</option><option value="portal-full">Cổng Dịch vụ công</option>
+                </select></label>
               <label className={styles.field}><span>Biểu tượng</span>
                 <select value={slide.icon} onChange={(e) => changeSlide(index, { icon: e.target.value as FeatureIcon })}>
                   {ICONS.map((icon) => <option key={icon.id} value={icon.id}>{icon.label}</option>)}
@@ -219,7 +254,7 @@ export default function IdleSettingsPage() {
 
     <section className={styles.section}>
       <h2>Video</h2>
-      <p className={styles.hint}>MP4 hoặc WebM, tối đa 100 MB. Video lưu trong kho MinIO của hệ thống.</p>
+      <p className={styles.hint}>MP4 hoặc WebM, tối đa 100 MB. Mọi video trong kho đều hiện ở tab Video hướng dẫn. Chọn video trong một slide để phát trên màn chờ.</p>
       <div className={styles.row}>
         <label className={styles.field}><span>Tệp video</span>
           <input type="file" accept="video/mp4,video/webm" onChange={(e) => setUpload({ ...upload, file: e.target.files?.[0] ?? null })} /></label>
@@ -230,32 +265,76 @@ export default function IdleSettingsPage() {
           {upload.progress === null ? 'Tải lên' : `Đang tải ${Math.round(upload.progress * 100)}%`}
         </button>
       </div>
-      <Table empty="Chưa có video." rows={videos.map((v) => [
-        v.name, mb(v.size), v.content_type === 'video/webm' ? 'WebM' : 'MP4',
-        <button key="x" type="button" className={styles.danger} onClick={() => void removeVideo(v)}>Xóa</button>,
-      ])} head={['Tên', 'Dung lượng', 'Định dạng', '']} />
+      {videos.length ? <div className={styles.tableWrap}><table className={styles.table}>
+        <thead><tr><th>Tên</th><th>Dung lượng</th><th>Định dạng</th><th>Thao tác</th></tr></thead>
+        <tbody>{videos.map((item) => <VideoRow key={item.id} video={item} rename={renameVideo} remove={removeVideo} />)}</tbody>
+      </table></div> : <p>Chưa có video.</p>}
     </section>
+    <dialog ref={previewDialog} className={styles.preview} onClose={() => setPreview(false)} aria-label="Xem trước màn chờ">
+      {preview && <><IdleScreen config={config} preview />
+        <button className={styles.closePreview} type="button" autoFocus onClick={() => previewDialog.current?.close()}>Đóng xem trước</button></>}
+    </dialog>
   </div>;
 }
 
-function SlideQr({ hidden, onChange }: { hidden: string[]; onChange: (hidden: string[]) => void }) {
-  return <details className={styles.details}>
-    <summary>Thủ tục hiển thị: {PROCEDURES.length - hidden.filter((id) => PROCEDURES.some((p) => p.id === id)).length}/{PROCEDURES.length}
-      {' '}(tất cả trên một trang, xếp theo nhóm)</summary>
-    <div className={styles.procedures}>
-      {PROCEDURES.map((p) => <label key={p.id} className={styles.check}>
-        <input type="checkbox" checked={!hidden.includes(p.id)}
-          onChange={(e) => onChange(e.target.checked ? hidden.filter((id) => id !== p.id) : [...hidden, p.id])} />
-        {p.name} <small>({groupName(p.group)})</small>
-      </label>)}
-    </div>
-  </details>;
+function VideoRow({ video, rename, remove }: {
+  video: IdleVideo;
+  rename: (id: string, name: string) => Promise<void>;
+  remove: (video: IdleVideo) => Promise<void>;
+}) {
+  const [name, setName] = useState(video.name);
+  const [busy, setBusy] = useState(false);
+  return <tr>
+    <td><input value={name} maxLength={120} aria-label="Tên video" onChange={(e) => setName(e.target.value)} /></td>
+    <td>{mb(video.size)}</td>
+    <td>{video.content_type === 'video/webm' ? 'WebM' : 'MP4'}</td>
+    <td><div className={styles.actions}>
+      <button type="button" disabled={busy || !name.trim() || name.trim() === video.name} onClick={async () => {
+        setBusy(true);
+        try { await rename(video.id, name.trim()); } finally { setBusy(false); }
+      }}>Lưu tên</button>
+      <button type="button" disabled={busy} className={styles.danger} onClick={() => void remove(video)}>Xóa</button>
+    </div></td>
+  </tr>;
 }
 
-function Table({ head, rows, empty }: { head: string[]; rows: ReactNode[][]; empty: string }) {
-  if (!rows.length) return <p>{empty}</p>;
-  return <div className={styles.tableWrap}><table className={styles.table}>
-    <thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead>
-    <tbody>{rows.map((row, i) => <tr key={i}>{row.map((cell, j) => <td key={j}>{cell}</td>)}</tr>)}</tbody>
-  </table></div>;
+function ProcedureSettings({ items, count, onChange }: { items: Procedure[]; count: number; onChange: (items: Procedure[]) => void }) {
+  const change = (id: string, values: Partial<Procedure>) => onChange(items.map((item) => item.id === id ? { ...item, ...values } : item));
+  return <>
+    <div className={styles.header}>
+      <h2>Thủ tục niêm yết</h2>
+      <div className={styles.actions}>
+        <span>Đã chọn {count}/{items.length}</span>
+        <button type="button" disabled={items.length >= 200} onClick={() => onChange([...items, {
+          id: newIdleId('procedure'), name: '', group: 'civil', url: '', selected: true, custom: true,
+        }])}>Thêm thủ tục</button>
+      </div>
+    </div>
+    <p className={styles.hint}>Danh sách này dùng cho cả màn chờ và tab Thủ tục niêm yết.</p>
+    <div className={styles.tableWrap}><table className={styles.table}>
+      <thead><tr><th>Chọn</th><th>Mã QR</th><th>Tên</th><th>Nhóm</th><th>Liên kết</th><th>Thao tác</th></tr></thead>
+      <tbody>{items.map((item) => {
+        const url = procedureUrl(item.url);
+        const host = url?.hostname.replace(/\.$/, '');
+        const official = host === 'dichvucong.gov.vn' || host?.endsWith('.dichvucong.gov.vn');
+        return <tr key={item.id}>
+          <td><input type="checkbox" checked={item.selected} aria-label={item.name || 'Chọn thủ tục'}
+            onChange={(e) => change(item.id, { selected: e.target.checked })} /></td>
+          <td>{url && <QrCode text={item.url.trim()} maxSize={62} label={'Mã QR ' + item.name} />}</td>
+          <td><input value={item.name} maxLength={160} aria-label="Tên thủ tục" aria-invalid={!item.name.trim()}
+            onChange={(e) => change(item.id, { name: e.target.value })} />
+            {!item.name.trim() && <small className={styles.invalid}>Nhập tên thủ tục.</small>}</td>
+          <td><select value={item.group} aria-label="Nhóm thủ tục" onChange={(e) => change(item.id, { group: e.target.value as ProcedureGroup })}>
+            {PROCEDURE_GROUPS.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
+          </select></td>
+          <td><input type="url" value={item.url} maxLength={2000} aria-label="Liên kết thủ tục" aria-invalid={!url}
+            onChange={(e) => change(item.id, { url: e.target.value })} />
+            {!url ? <small className={styles.invalid}>Nhập liên kết HTTPS có tên miền, không chứa thông tin đăng nhập.</small>
+              : !official && <small className={styles.warning}>Liên kết ngoài dichvucong.gov.vn</small>}</td>
+          <td>{item.custom && <button type="button" className={styles.danger}
+            onClick={() => onChange(items.filter((entry) => entry.id !== item.id))}>Xóa</button>}</td>
+        </tr>;
+      })}</tbody>
+    </table></div>
+  </>;
 }

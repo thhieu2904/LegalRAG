@@ -21,7 +21,7 @@ internal sealed class IdleSettingsSource : IDisposable
             BaseAddress = api,
             Timeout = TimeSpan.FromSeconds(8),
         };
-        current = ReadCache() ?? IdleSettings.Default;
+        current = ReadCache() ?? IdleSettings.Off;
     }
 
     public IdleSettings Current => current;
@@ -44,7 +44,7 @@ internal sealed class IdleSettingsSource : IDisposable
             using var response = await http.GetAsync("idle-screen/config", cancel);
             if (!response.IsSuccessStatusCode) return false;
             var body = await response.Content.ReadAsStringAsync(cancel);
-            if (body.Length > 256 * 1024 || IdleSettings.Parse(body) is not { } settings) return false;
+            if (body.Length > 2 * 1024 * 1024 || IdleSettings.Parse(body) is not { } settings) return false;
             current = settings;
             WriteCache(body);
             return true;

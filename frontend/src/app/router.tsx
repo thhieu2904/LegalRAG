@@ -72,6 +72,9 @@ const CleanupPage = lazy(() => import('@/pages/CleanupPage/CleanupPage'));
 const IdleSettingsPage = lazy(() => import('@/pages/IdleSettingsPage/IdleSettingsPage'));
 const IdleScreenPage = lazy(() => import('@/pages/IdleScreen/IdleScreenPage'));
 
+const ProcedureBoardPage = lazy(() => import('@/pages/IdleScreen/ProcedureBoardPage'));
+const GuideVideosPage = lazy(() => import('@/pages/IdleScreen/GuideVideosPage'));
+
 export const router = createBrowserRouter([
   // ============ PUBLIC ROUTES ============
   // Public workspace with four navigation tabs (no auth)
@@ -131,6 +134,15 @@ export const router = createBrowserRouter([
         <IdleScreenPage />
       </Suspense>
     ),
+  },
+
+  {
+    path: '/niem-yet',
+    element: <Suspense fallback={loadingFallback}><ProcedureBoardPage /></Suspense>,
+  },
+  {
+    path: '/video-huong-dan',
+    element: <Suspense fallback={loadingFallback}><GuideVideosPage /></Suspense>,
   },
 
   // ============ ADMIN ROUTES ============

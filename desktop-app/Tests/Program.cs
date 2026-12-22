@@ -27,6 +27,22 @@ Check(NavigationPolicy.CanNavigate("http://localhost:3006/forms/example/form.doc
 Check(!NavigationPolicy.CanNavigate("http://localhost:8002/health", true, config), "Internal origin does not trust other local ports");
 Check(NavigationPolicy.CanNavigate("https://dangnhap.dichvucong.gov.vn/", false, config), "HTTPS SSO navigation supported");
 Check(config.DesktopChatUrl.EndsWith("/chat?desktop=1"), "Desktop opt-in URL");
+var board = "http://localhost:3006/niem-yet?desktop=1";
+Check(NavigationPolicy.CanOpenPostedProcedure(procedure, board, config), "Posted procedure routes to the public services tab");
+Check(NavigationPolicy.CanOpenPostedProcedure("https://example.org/public", board, config), "Other allowed HTTPS domains open from the board");
+foreach (var source in new[] { "http://localhost:3006/chat", "http://localhost:3006/niem-yet-extra",
+    "http://localhost:3007/niem-yet", "https://localhost:3006/niem-yet", "https://example.org/niem-yet", config.PortalUrl })
+    Check(!NavigationPolicy.CanOpenPostedProcedure(procedure, source, config), "Posted procedure: rejected source " + source);
+foreach (var target in new[] { "about:blank", "https://user:pass@example.org/", "https://127.0.0.1/",
+    "https://localhost/", "http://example.org/", "file:///C:/test", "https://intranet" })
+    Check(!NavigationPolicy.CanOpenPostedProcedure(target, board, config), "Posted procedure: rejected destination " + target);
+var qaProfile = Path.Combine(Path.GetTempPath(), "hcc-policy-qa");
+Check(LaunchOptions.Parse(["--qa", "--qa-idle", "--data-dir", qaProfile]).QaIdle, "Idle QA requires explicit opt-in");
+Check(!LaunchOptions.Parse(["--qa", "--data-dir", qaProfile]).QaIdle, "Standard QA keeps idle off");
+var invalidQaIdle = false;
+try { LaunchOptions.Parse(["--qa-idle", "--data-dir", qaProfile]); }
+catch (ArgumentException) { invalidQaIdle = true; }
+Check(invalidQaIdle, "Idle QA flag is rejected outside QA");
 CleanupPathTests.Run(Check);
 if (OperatingSystem.IsWindows())
 {
