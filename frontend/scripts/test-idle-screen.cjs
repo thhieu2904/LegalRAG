@@ -24,6 +24,7 @@ function loadSource(filename) {
   }).outputText;
   const localRequire = (specifier) => {
     if (specifier === '@/services/api/client') return { ADMIN_SERVICE_URL: 'http://admin.test', apiClient: {} };
+    if (specifier.endsWith('.css')) return { __esModule: true, default: {} };
     if (specifier.startsWith('@/')) return loadSource(path.join(src, specifier.slice(2)));
     if (specifier.startsWith('.')) return loadSource(path.resolve(path.dirname(resolved), specifier));
     if (specifier === 'axios') return { __esModule: true, default: { create: () => ({}), isAxiosError: () => false } };
@@ -88,6 +89,23 @@ test('procedure draft validates HTTPS domains without credentials', () => {
     'https://a:b@example.org', 'https://@example.org', 'https://example.org:70000']) {
     assert.equal(slides.procedureUrl(input), null, input);
   }
+});
+
+test('only public service portal links can be opened by touch; other links keep their QR code', () => {
+  for (const url of ['https://dichvucong.gov.vn/x?formalityId=1', 'https://dangnhap.dichvucong.gov.vn/']) assert(slides.isOfficialUrl(url), url);
+  for (const url of ['https://example.org/', 'https://fakedichvucong.gov.vn/', 'https://dichvucong.gov.vn.example.org/', 'http://dichvucong.gov.vn/', '']) {
+    assert.equal(slides.isOfficialUrl(url), false, url);
+  }
+  const { createElement } = require('react');
+  const { renderToStaticMarkup } = require('react-dom/server');
+  // QrCode reads devicePixelRatio, which only a browser has.
+  globalThis.window ??= { devicePixelRatio: 1 };
+  const { ProcedureBoard } = loadSource(path.join(src, 'pages/IdleScreen/ProcedureBoard.tsx'));
+  const render = (url) => renderToStaticMarkup(createElement(ProcedureBoard, { items: [{ id: 'p', name: 'Thủ tục', group: 'land', url, selected: true, custom: true }] }));
+  assert.match(render('https://dichvucong.gov.vn/x'), /<a [^>]*href="https:\/\/dichvucong\.gov\.vn\/x"/);
+  const external = render('https://example.org/');
+  assert.doesNotMatch(external, /<a /);
+  assert.match(external, /<svg/);
 });
 
 test('frontend tab names match admin-service', () => {

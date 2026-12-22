@@ -27,6 +27,11 @@ export function procedureUrl(value: string): URL | null {
   }
 }
 
+export function isOfficialUrl(value: string): boolean {
+  const host = procedureUrl(value)?.hostname.replace(/\.$/, '');
+  return host === 'dichvucong.gov.vn' || !!host?.endsWith('.dichvucong.gov.vn');
+}
+
 export type Frame =
   | { key: string; kind: 'qr'; seconds: number; items: Procedure[]; title: string }
   | { key: string; kind: 'video'; slide: VideoSlide & { video_id: string }; title: string }

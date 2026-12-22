@@ -3,7 +3,7 @@ import {
   idleError, idleScreenService, MAX_VIDEO_BYTES, newIdleId, TAB_NAMES,
   type FeatureIcon, type FeatureImage, type IdleConfig, type IdleVideo, type Procedure, type ProcedureGroup, type Slide, type TabName,
 } from '@/services/idleScreenService';
-import { PROCEDURES, PROCEDURE_GROUPS, procedureUrl, selectedProcedures, buildFrames } from '@/pages/IdleScreen/slides';
+import { PROCEDURES, PROCEDURE_GROUPS, isOfficialUrl, procedureUrl, selectedProcedures, buildFrames } from '@/pages/IdleScreen/slides';
 import { QrCode } from '@/pages/IdleScreen/QrCode';
 import { IdleScreen } from '@/pages/IdleScreen/IdleScreen';
 import styles from './IdleSettingsPage.module.css';
@@ -315,8 +315,6 @@ function ProcedureSettings({ items, count, onChange }: { items: Procedure[]; cou
       <thead><tr><th>Chọn</th><th>Mã QR</th><th>Tên</th><th>Nhóm</th><th>Liên kết</th><th>Thao tác</th></tr></thead>
       <tbody>{items.map((item) => {
         const url = procedureUrl(item.url);
-        const host = url?.hostname.replace(/\.$/, '');
-        const official = host === 'dichvucong.gov.vn' || host?.endsWith('.dichvucong.gov.vn');
         return <tr key={item.id}>
           <td><input type="checkbox" checked={item.selected} aria-label={item.name || 'Chọn thủ tục'}
             onChange={(e) => change(item.id, { selected: e.target.checked })} /></td>
@@ -330,7 +328,7 @@ function ProcedureSettings({ items, count, onChange }: { items: Procedure[]; cou
           <td><input type="url" value={item.url} maxLength={2000} aria-label="Liên kết thủ tục" aria-invalid={!url}
             onChange={(e) => change(item.id, { url: e.target.value })} />
             {!url ? <small className={styles.invalid}>Nhập liên kết HTTPS có tên miền, không chứa thông tin đăng nhập.</small>
-              : !official && <small className={styles.warning}>Liên kết ngoài dichvucong.gov.vn</small>}</td>
+              : !isOfficialUrl(item.url) && <small className={styles.warning}>Liên kết ngoài dichvucong.gov.vn: chỉ quét QR, chạm không mở</small>}</td>
           <td>{item.custom && <button type="button" className={styles.danger}
             onClick={() => onChange(items.filter((entry) => entry.id !== item.id))}>Xóa</button>}</td>
         </tr>;

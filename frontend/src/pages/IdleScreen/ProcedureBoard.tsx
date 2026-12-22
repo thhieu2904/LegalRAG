@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { Procedure } from '@/services/idleScreenService';
-import { boardLayout } from './slides';
+import { boardLayout, isOfficialUrl } from './slides';
 import { QrCode } from './QrCode';
 import styles from './IdleScreen.module.css';
 
@@ -48,10 +48,16 @@ export function ProcedureBoard({ items }: { items: Procedure[] }) {
     <div ref={gridRef} className={styles.grid} style={{
       gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, gap,
     }}>
-      {items.map((item) => <a className={styles.card} key={item.id} href={item.url} target="_blank" rel="noopener noreferrer">
-        <QrCode text={item.url} maxSize={Math.max(0, qr)} label="Mã QR" />
-        <h2 style={{ height: labelHeight, fontSize: font }}><span>{item.name}</span></h2>
-      </a>)}
+      {items.map((item) => {
+        const content = <>
+          <QrCode text={item.url} maxSize={Math.max(0, qr)} label="Mã QR" />
+          <h2 style={{ height: labelHeight, fontSize: font }}><span>{item.name}</span></h2>
+        </>;
+        // Links outside the public service portal are for scanning only.
+        return isOfficialUrl(item.url)
+          ? <a className={styles.card} key={item.id} href={item.url} target="_blank" rel="noopener noreferrer">{content}</a>
+          : <div className={styles.card} key={item.id}>{content}</div>;
+      })}
       {items.length === 0 && <p className={styles.empty}>Chưa có thủ tục niêm yết.</p>}
     </div>
   </section>;
