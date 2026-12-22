@@ -7,12 +7,16 @@ import { useState, useRef, useEffect } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Send, Loader2 } from 'lucide-react';
 import { VoiceInput } from '../VoiceInput';
+import { joinPhrases } from '../VoiceInput/chatVoiceSession';
 import type { FilterOptions } from '@/types/common.types';
 import styles from './ChatInput.module.css';
 import type { ChatInputProps } from './ChatInput.types';
 
 export const ChatInput = ({ onSend, disabled = false }: ChatInputProps) => {
   const [input, setInput] = useState('');
+  const [interimTranscript, setInterimTranscript] = useState('');
+  // What the box shows: the text so far plus the words still being recognized.
+  const text = joinPhrases(input, interimTranscript);
   const [filters] = useState<FilterOptions>({});
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -22,13 +26,13 @@ export const ChatInput = ({ onSend, disabled = false }: ChatInputProps) => {
       textareaRef.current.style.height = 'auto';
       textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 120)}px`;
     }
-  }, [input]);
+  }, [text]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || disabled) return;
+    if (!text.trim() || disabled) return;
 
-    await onSend(input.trim(), filters);
+    await onSend(text.trim(), filters);
     setInput('');
     // Reset textarea height
     if (textareaRef.current) {
@@ -44,12 +48,10 @@ export const ChatInput = ({ onSend, disabled = false }: ChatInputProps) => {
   };
 
   const maxLength = 1000;
-  const charCount = input.length;
+  const charCount = text.length;
   const isNearLimit = charCount > maxLength * 0.8;
 
   // Voice input handlers
-  const [interimTranscript, setInterimTranscript] = useState('');
-
   const handleTranscriptChange = (transcript: string) => {
     // Show interim transcript in realtime
     setInterimTranscript(transcript);
@@ -57,8 +59,7 @@ export const ChatInput = ({ onSend, disabled = false }: ChatInputProps) => {
 
   const handleFinalTranscript = (transcript: string) => {
     // Append final transcript to input
-    setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
-    setInterimTranscript('');
+    setInput((prev) => joinPhrases(prev.trimEnd(), transcript));
   };
 
   const handleAutoSend = async (transcript: string) => {
@@ -77,10 +78,10 @@ export const ChatInput = ({ onSend, disabled = false }: ChatInputProps) => {
           <div className={styles.editorRow}>
             <textarea
               ref={textareaRef}
-              value={interimTranscript || input}
+              value={text}
+              readOnly={Boolean(interimTranscript)}
               onChange={(e) => {
                 setInput(e.target.value);
-                setInterimTranscript('');
               }}
               onKeyDown={handleKeyDown}
               placeholder="Nhập câu hỏi về pháp luật..."
@@ -99,7 +100,7 @@ export const ChatInput = ({ onSend, disabled = false }: ChatInputProps) => {
               />
               <button
                 type="submit"
-                disabled={!input.trim() || disabled}
+                disabled={!text.trim() || disabled}
                 className={styles.sendButton}
                 title="Gửi tin nhắn (Enter)"
               >

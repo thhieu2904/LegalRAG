@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "test:forms": "node scripts/test-form-demo.cjs",
     "test:portal": "node scripts/test-public-portal.cjs",
+    "test:voice": "node --test scripts/test-chat-voice.cjs",
     "test:idle": "node --test scripts/test-idle-screen.cjs"
   },
   "dependencies": {
