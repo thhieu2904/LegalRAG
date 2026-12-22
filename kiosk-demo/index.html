@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#9b1e2b">
+  <title>Trung tâm HCC Long Phú</title>
+  <link rel="icon" href="./portal/assets/logo-hcc.jpg">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./vendor/qrcode-generator.js" defer></script>
+  <script type="module" src="./kiosk.js"></script>
+</head>
+<body class="kiosk-body">
+  <main id="kiosk" class="kiosk" tabindex="-1">
+    <nav class="app-tabs" aria-label="Chức năng" role="tablist">
+      <button role="tab" data-tab="portal" aria-selected="true" aria-controls="panel-portal"><span data-icon="file"></span>Văn bản thường gặp</button>
+      <button role="tab" data-tab="dvc" aria-selected="false" aria-controls="panel-dvc"><span data-icon="globe"></span>Cổng Dịch vụ công</button>
+      <button role="tab" data-tab="chat" aria-selected="false" aria-controls="panel-chat"><span data-icon="chat"></span>Chat AI</button>
+      <button role="tab" data-tab="lookup" aria-selected="false" aria-controls="panel-lookup"><span data-icon="search"></span>Tra cứu hồ sơ</button>
+    </nav>
+    <div class="toolbar"><div><button type="button" id="back"><span data-icon="back"></span>Quay lại</button><button type="button" id="home"><span data-icon="home"></span>Trang đầu</button><button type="button" id="reload"><span data-icon="refresh"></span>Tải lại</button></div><button id="sleep-now" class="sleep-now" type="button"><span data-icon="screen"></span>Xem màn chờ ngay</button></div>
+    <section id="panel-portal" class="panel portal-panel" role="tabpanel"></section>
+    <section id="panel-dvc" class="panel mock-panel" role="tabpanel" hidden>
+      <div class="dvc-header"><img src="./portal/assets/logo-hcc.jpg" alt=""><div><strong>CỔNG DỊCH VỤ CÔNG QUỐC GIA</strong><small>Tra cứu và thực hiện thủ tục hành chính</small></div><span>Trang chủ　 Dịch vụ công　 Hỗ trợ</span></div>
+      <div class="mock-content"><p class="breadcrumb">Trang chủ / Dịch vụ công / Thủ tục hành chính</p><h1 id="dvc-title">Tìm kiếm thủ tục hành chính</h1><div class="mock-card"><label for="dvc-query">Tên thủ tục hành chính</label><div class="inline-form"><input id="dvc-query" placeholder="Nhập tên thủ tục cần tìm" autocomplete="off"><button type="button" class="button primary">Tìm kiếm</button></div><h2>Thông tin thủ tục hành chính</h2><div class="mock-section"><strong>Đăng ký khai sinh</strong><p>Cơ quan thực hiện: Ủy ban nhân dân cấp xã</p><p>Hình thức thực hiện: Trực tiếp, trực tuyến</p></div><div class="mock-section"><strong>Chứng thực bản sao</strong><p>Cơ quan thực hiện: Ủy ban nhân dân cấp xã</p><p>Hình thức thực hiện: Trực tiếp</p></div><small class="muted">Dữ liệu minh họa</small></div></div>
+    </section>
+    <section id="panel-chat" class="panel chat-panel" role="tabpanel" hidden>
+      <div class="chat-content" id="messages"></div>
+      <form id="chat-form" class="chat-compose"><div class="chat-input-wrap"><textarea id="chat-input" rows="2" placeholder="Nhập câu hỏi của bạn…" aria-label="Câu hỏi" maxlength="1000"></textarea><button class="button primary" type="submit">Gửi <span data-icon="send"></span></button></div><p>Trợ lý Pháp luật AI · Dữ liệu hội thoại minh họa</p></form>
+    </section>
+    <section id="panel-lookup" class="panel mock-panel" role="tabpanel" hidden>
+      <div class="dvc-header"><img src="./portal/assets/logo-hcc.jpg" alt=""><div><strong>CỔNG DỊCH VỤ CÔNG QUỐC GIA</strong><small>Tra cứu tình trạng hồ sơ</small></div><span>Trang chủ　 Dịch vụ công　 Hỗ trợ</span></div>
+      <div class="mock-content"><p class="breadcrumb">Trang chủ / Tra cứu hồ sơ</p><h1>Tra cứu hồ sơ</h1><form id="lookup-form" class="mock-card"><label for="lookup-code">Mã hồ sơ</label><input id="lookup-code" placeholder="Ví dụ: HS-MAU-001" autocomplete="off"><label for="lookup-confirm">Mã xác nhận</label><div class="inline-form"><input id="lookup-confirm" placeholder="Nhập mã xác nhận" autocomplete="off"><span class="captcha">LPDEMO</span></div><button class="button primary" type="submit">Tra cứu</button><p id="lookup-result" hidden>Hồ sơ minh họa: Đang xử lý.</p><small class="muted">Dữ liệu minh họa</small></form></div>
+    </section>
+  </main>
+  <dialog id="idle-dialog" aria-labelledby="idle-title">
+    <div class="idle-icon"><span data-icon="clock"></span></div>
+    <h1 id="idle-title">Bạn còn đang sử dụng?</h1>
+    <p>Phiên sử dụng sẽ tự động kết thúc và thông tin đã nhập sẽ được xóa để bảo vệ thông tin của bạn.</p>
+    <div class="countdown" id="countdown" role="timer">20</div><span class="countdown-unit">giây còn lại</span>
+    <div class="idle-actions"><button id="continue" class="button primary" type="button">Tiếp tục sử dụng</button><button id="end" class="button outline-danger" type="button">Kết thúc và xóa thông tin</button></div>
+  </dialog>
+  <section id="sleep-board" class="sleep-board" aria-label="Màn chờ niêm yết mã QR" tabindex="-1" hidden></section>
+</body>
+</html>

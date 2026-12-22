@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Panel | LegalRAG System</title>
+  <link rel="icon" href="../portal/assets/logo-hcc.jpg">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="./admin.css">
+  <script src="../vendor/qrcode-generator.js" defer></script>
+  <script type="module" src="./admin.js"></script>
+</head>
+<body>
+  <div id="admin-shell" class="admin-shell">
+    <aside class="sidebar">
+      <div class="sidebar-brand"><img src="../portal/assets/logo-hcc.jpg" alt="Logo"><div><strong>Admin Panel</strong><small>LegalRAG System</small></div></div>
+      <nav aria-label="Quản trị">
+        <a href="#tong-quan" data-page="tong-quan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Tổng quan</a>
+        <a href="#bo-thu-tuc" data-page="bo-thu-tuc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 20V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v2M3 20l3-10h16l-3 10Z"/></svg>Bộ thủ tục</a>
+        <a href="#don-du-lieu" data-page="don-du-lieu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6m-12 7 3 3 5-6"/></svg>Dọn dữ liệu</a>
+        <a href="#man-cho" data-page="man-cho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4m-6-10h2m2 0h2m2 0h2"/></svg>Màn chờ</a>
+      </nav>
+      <div class="sidebar-footer"><a href="../">← Mở kiosk</a></div>
+    </aside>
+    <div class="admin-main">
+      <header class="admin-header"><img src="../portal/assets/logo-hcc.jpg" alt=""><p>TRUNG TÂM PHỤC VỤ HÀNH CHÍNH CÔNG XÃ LONG PHÚ</p><a href="../" class="button">Trang chủ</a></header>
+      <main class="admin-content">
+        <section class="admin-page" id="tong-quan" hidden>
+          <h1>Tổng quan hệ thống</h1><p class="sample-note">Giao diện mẫu, chức năng nằm ở bản thật</p>
+          <div class="dashboard-grid">
+            <div class="admin-card dashboard-card"><h2>Thống kê hệ thống</h2><div class="stats"><div><strong>4</strong><span>Bộ thủ tục</span></div><div><strong>28</strong><span>Văn bản</span></div><div><strong>20</strong><span>Biểu mẫu</span></div><div><strong>156</strong><span>Chunks</span></div></div></div>
+            <div class="admin-card dashboard-card"><div class="card-heading"><h2>Phân tích sử dụng</h2><button class="button" type="button">7 ngày qua</button></div><div class="big-stat"><strong>42</strong><span>Tổng truy vấn</span></div><p class="muted">Top bộ thủ tục</p><div class="stat-line">Hộ tịch <meter min="0" max="42" value="20"></meter> 20 truy vấn</div><div class="stat-line">Chứng thực <meter min="0" max="42" value="12"></meter> 12 truy vấn</div></div>
+            <div class="admin-card dashboard-card"><h2>Truy vấn gần đây</h2><div class="sample-row">Thủ tục đăng ký khai sinh <small>Hộ tịch</small></div><div class="sample-row">Chứng thực bản sao <small>Chứng thực</small></div><div class="sample-row">Đăng ký kinh doanh <small>Kinh doanh</small></div></div>
+            <div class="admin-card dashboard-card"><h2>Trạng thái Microservices</h2><div class="sample-row">Query Service <span class="status-tag">Hoạt động</span></div><div class="sample-row">Embedding Service <span class="status-tag">Hoạt động</span></div><div class="sample-row">Storage Service <span class="status-tag">Hoạt động</span></div></div>
+          </div>
+        </section>
+        <section class="admin-page" id="bo-thu-tuc" hidden>
+          <div class="page-title"><h1>Quản lý Bộ sưu tập</h1><button type="button" class="button admin-primary">+ Tạo bộ thủ tục</button></div><p class="sample-note">Giao diện mẫu, chức năng nằm ở bản thật</p>
+          <div class="admin-card"><div class="sample-table"><div class="sample-table-head"><span>Tên bộ thủ tục</span><span>Văn bản</span><span>Trạng thái</span><span>Thao tác</span></div><div class="sample-table-row"><strong>Hộ tịch</strong><span>12</span><span class="status-tag">Hoạt động</span><button type="button" class="button">Chi tiết</button></div><div class="sample-table-row"><strong>Chứng thực</strong><span>6</span><span class="status-tag">Hoạt động</span><button type="button" class="button">Chi tiết</button></div><div class="sample-table-row"><strong>Kinh doanh</strong><span>5</span><span class="status-tag">Hoạt động</span><button type="button" class="button">Chi tiết</button></div><div class="sample-table-row"><strong>Đất đai</strong><span>5</span><span class="status-tag">Hoạt động</span><button type="button" class="button">Chi tiết</button></div></div></div>
+        </section>
+        <section class="admin-page" id="don-du-lieu" hidden>
+          <h1>Dọn dữ liệu</h1><p class="sample-note">Giao diện mẫu, chức năng nằm ở bản thật</p>
+          <div class="admin-card"><h2>Biểu mẫu đã tạo</h2><div class="sample-toolbar"><label>Tìm biểu mẫu <input placeholder="Tên tệp hoặc phiên"></label><button class="button outline-danger" type="button">Xóa đã chọn</button></div><div class="sample-table"><div class="sample-row"><strong>Tên tệp</strong><strong>Trạng thái</strong></div><div class="sample-row">Bieu-mau-minh-hoa.docx <button type="button" class="button outline-danger">Xóa</button></div><div class="sample-row">Bieu-mau-thu-tuc.docx <button type="button" class="button outline-danger">Xóa</button></div></div><p class="muted">Lịch tự động dọn biểu mẫu</p><div class="sample-toolbar"><button class="button" type="button">Thêm lịch</button><button class="button" type="button">Lưu lịch</button></div></div>
+          <div class="admin-card"><h2>Dọn thư mục ngoài</h2><div class="sample-toolbar"><label>Đường dẫn trên máy HCC<input placeholder="Thư mục minh họa"></label><button class="button" type="button">Lưu</button></div><p class="muted">Chưa thiết lập lịch dọn thư mục.</p><button class="button outline-danger" type="button">Xóa ngay</button></div>
+          <div class="admin-card"><h2>Dọn dữ liệu truy vấn</h2><button class="button outline-danger" type="button">Xóa ngay</button></div>
+        </section>
+        <section class="admin-page" id="man-cho" hidden>
+          <div class="page-title"><div><h1>Màn chờ</h1><p class="page-description">Cấu hình vòng slide, bảng niêm yết mã QR và thời gian tự động kết thúc phiên kiosk.</p></div><div class="page-actions"><button class="button" id="preview" type="button">Xem trước màn chờ</button><button class="button admin-primary" id="save" type="submit" form="settings-form">Lưu cấu hình</button></div></div>
+          <form id="settings-form">
+            <section class="admin-card"><h2>Thời gian và bố cục</h2><div class="settings-grid">
+              <label>Thời gian không chạm (phút)<input type="number" id="idle-minutes" min="0.5" step="0.5" required></label>
+              <label>Thời gian đếm ngược (giây)<input type="number" id="countdown-seconds" min="1" step="1" required></label>
+              <label>Bố cục bảng QR<select id="layout"><option value="groups">Chia theo nhóm</option><option value="single">Một trang</option></select><small>Một trang 20 mã chỉ nên dùng khi màn hình từ 32 inch trở lên</small></label>
+              <label>Thời gian mỗi trang (giây)<input type="number" id="page-seconds" min="1" step="1" required><small>Áp dụng khi chia theo nhóm</small></label>
+            </div></section>
+            <section class="admin-card slides-card" id="slides-settings"><div class="card-heading"><div><h2>Danh sách slide</h2><p class="selected-count" id="slide-count" aria-live="polite"></p></div></div>
+              <div class="slide-list-header" aria-hidden="true"><span>Hiện</span><span>Slide</span><span>Thời gian / nội dung</span><span>Thứ tự</span></div>
+              <div id="slides-list" class="slide-list"></div>
+            </section>
+            <section class="admin-card video-library" id="video-library"><div class="card-heading"><div><h2>Kho video</h2><p class="selected-count">Video chỉ lưu trên trình duyệt này</p></div><label class="button upload-button" for="video-file">+ Tải video lên<input id="video-file" type="file" accept="video/mp4,video/webm,.mp4,.webm"></label></div>
+              <div class="video-table-wrap"><table class="video-table"><thead><tr><th>Tên video</th><th>Thời lượng</th><th>Dung lượng</th><th>Thao tác</th></tr></thead><tbody id="videos-list"></tbody></table></div>
+              <p class="muted table-note">Hỗ trợ MP4 và WebM, tối đa 100 MB mỗi video.</p><p id="video-notice" role="status"></p>
+            </section>
+            <section class="admin-card procedures-card"><div class="card-heading"><div><h2>Danh sách thủ tục</h2><p class="selected-count" id="selected-count" aria-live="polite"></p></div><button class="button" type="button" id="add-item">+ Thêm thủ tục</button></div>
+              <div class="procedure-table-wrap"><table class="procedure-table"><thead><tr><th>Hiện</th><th>Mã QR</th><th>Tên thủ tục</th><th>Nhóm</th><th>Liên kết HTTPS</th><th></th></tr></thead><tbody id="procedures"></tbody></table></div>
+              <p class="muted table-note">Mã QR được tạo tự động từ liên kết của thủ tục.</p>
+            </section>
+            <div class="settings-footer"><button class="button outline-danger" id="restore" type="button">Khôi phục mặc định</button><span id="notice" role="status"></span><button class="button admin-primary" type="submit">Lưu cấu hình</button></div>
+          </form>
+        </section>
+      </main>
+    </div>
+  </div>
+  <section id="preview-board" class="sleep-board" aria-label="Xem trước màn chờ" tabindex="-1" hidden></section>
+</body>
+</html>
