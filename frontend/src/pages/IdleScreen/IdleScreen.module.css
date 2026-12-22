@@ -41,7 +41,7 @@
   gap: 12px;
   padding: clamp(9px, 1.3vh, 17px) 2px 8px;
 }
-.boardTop > div { grid-column: 2; }
+.boardTop > div { grid-column: 2; text-align: center; }
 .boardTop h1 { margin: 0; text-transform: uppercase; color: var(--ink); font-size: clamp(21px, 2vw, 37px); line-height: 1.22; }
 .boardTop p { margin: 4px 0 0; font-size: clamp(12px, 1.05vw, 19px); color: var(--muted); }
 .boardTop > span { grid-column: 3; justify-self: end; white-space: nowrap; font-size: clamp(12px, .95vw, 18px); color: var(--muted); }
@@ -62,8 +62,8 @@
   overflow: hidden;
   touch-action: manipulation;
 }
-.card:hover { background: #fff6f7; }
-.card:active { background: #fae8eb; border-color: var(--brand); }
+a.card:hover { background: #fff6f7; }
+a.card:active { background: #fae8eb; border-color: var(--brand); }
 .card:focus-visible { outline: 3px solid var(--brand); outline-offset: -3px; }
 .card svg { flex: none; display: block; max-width: 100%; }
 .card h2 {
