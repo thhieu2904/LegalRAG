@@ -42,7 +42,7 @@
   padding: clamp(9px, 1.3vh, 17px) 2px 8px;
 }
 .boardTop > div { grid-column: 2; text-align: center; }
-.boardTop h1 { margin: 0; text-transform: uppercase; color: var(--ink); font-size: clamp(21px, 2vw, 37px); line-height: 1.22; }
+.boardTop h1 { margin: 0; text-transform: uppercase; color: var(--bright-red); font-size: clamp(21px, 2vw, 37px); line-height: 1.22; }
 .boardTop p { margin: 4px 0 0; font-size: clamp(12px, 1.05vw, 19px); color: var(--muted); }
 .boardTop > span { grid-column: 3; justify-self: end; white-space: nowrap; font-size: clamp(12px, .95vw, 18px); color: var(--muted); }
 .grid { flex: 1; min-height: 0; display: grid; }
