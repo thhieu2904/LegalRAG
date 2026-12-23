@@ -1,6 +1,6 @@
 # App HCC bản nhẹ: bàn giao cho phiên mới
 
-Cập nhật 23/12/2026. **Phần 1 và 2 đã có code, test và chạy trên laptop. Đã cài lên máy i3 ngày 23/12/2026. Phần 3 (file cài) đã thử trên laptop, chưa thử trên máy i3.** Tài liệu này thay cho mọi kế hoạch và prompt trước đó về MISA.
+Cập nhật 23/12/2026. **Phần 1 và 2 đã có code, test và chạy trên laptop. Đã cài lên máy i3 ngày 23/12/2026. Phần 3 (file cài) đã cài lên máy i3 cùng ngày.** Tài liệu này thay cho mọi kế hoạch và prompt trước đó về MISA.
 
 ## Làm gì
 
@@ -89,7 +89,7 @@ Claude làm ngày 23/12/2026 theo mô tả màn hình người dùng đã đồn
 ### Đã thử trên máy i3
 
 - Gói `lite-20261223-143544`, 847 tệp khớp. 6 tab mở được. Màn chờ tự hiện theo đồng hồ; sau đó mở lại app, MISA thật vẫn còn đăng nhập.
-- Bản cũ giữ ở `D:\AIPhapLuat\HCC-cu-20261223`. App quản trị mới mở tới màn hình mật khẩu, `DuLieu` chưa tạo.
+- App quản trị mới mở tới màn hình mật khẩu, chưa ai lưu gì.
 
 ### Chưa thử
 
@@ -141,7 +141,7 @@ Làm ngày 23/12/2026. `scripts/Package-Lite.ps1` tạo một tệp `CaiDat-HCC.
 - Cài đè: tự đóng app, giữ `DuLieu`, mật khẩu và đăng nhập MISA; dọn được bản chép tay nhiều tệp của ngày 23/12. Từ chối thư mục đang chứa bản hiện tại.
 - Gỡ: giữ `DuLieu` và `%LOCALAPPDATA%\HccLongPhu` (gồm đăng nhập MISA). Khi giao máy cho người khác phải xóa tay thư mục thứ hai.
 - Công cụ: Inno Setup 7.1.1 bung tại `desktop-app/artifacts/inno-setup-7.1.1`, người dùng đã đồng ý tải.
-- Đã thử trên laptop: cài mới, mật khẩu sai, cài đè khi app đang mở, cài đè lên bản chép tay, chặn cài nhầm, mất dữ liệu, gỡ. **Chưa thử trên máy i3** (có 360 Total Security). App chưa có chữ ký số nên Windows có thể cảnh báo.
+- Đã thử trên laptop: cài mới, mật khẩu sai, cài đè khi app đang mở, cài đè lên bản chép tay, chặn cài nhầm, mất dữ liệu, gỡ. Đã cài lên máy i3 chiều 23/12 bằng chế độ im lặng vào `D:\AIPhapLuat\HCC` (các thư mục cũ đã bị xóa vào Thùng rác lúc 15:39, chưa có dữ liệu nào được lưu); 360 không chặn. **Chưa thử:** bấm đúp file cài và đi qua từng màn hình trên máy đó. App chưa có chữ ký số nên Windows có thể cảnh báo.
 
 ## Đã thử thật ngày 23/12/2026
 
