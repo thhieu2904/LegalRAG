@@ -2,6 +2,8 @@
 
 Cập nhật 23/12/2026. **Phần 1 và 2 đã có code, test và chạy trên laptop. Đã cài lên máy i3 ngày 23/12/2026. Phần 3 (file cài) đã cài lên máy i3 cùng ngày.** Tài liệu này thay cho mọi kế hoạch và prompt trước đó về MISA.
 
+Cách cài, danh sách còn phải thử và việc khi bàn giao: [HCC_LITE_CAI_DAT.md](HCC_LITE_CAI_DAT.md).
+
 ## Làm gì
 
 Thêm một bản cài của app Windows (`desktop-app/`) cho máy không có card NVIDIA. Máy đầu tiên: i3-14100, RAM 16 GB, Intel UHD 730, Windows 11, có ổ D. Người dùng là người dân, nhiều cô chú lớn tuổi.
