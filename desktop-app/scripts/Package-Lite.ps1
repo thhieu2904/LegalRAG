@@ -1,10 +1,12 @@
-# Builds the lite edition: citizen app, admin app and pages in one zip. No Docker, no data folder.
+# Builds the lite edition as one installer, CaiDat-HCC.exe. No Docker, no data inside.
 [CmdletBinding()]
-param([string]$PasswordFile, [switch]$SkipFrontend)
+param([string]$PasswordFile, [string]$InnoSetup, [switch]$SkipFrontend)
 $ErrorActionPreference = 'Stop'
 $hccRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $frontend = [IO.Path]::GetFullPath((Join-Path $hccRoot '..\frontend'))
 if (!$PasswordFile) { $PasswordFile = Join-Path $hccRoot '..\docs\operations.local\hcc-lite-mat-khau-goc.txt' }
+if (!$InnoSetup) { $InnoSetup = Join-Path $hccRoot 'artifacts\inno-setup-7.1.1\ISCC.exe' }
+if (!(Test-Path -LiteralPath $InnoSetup)) { throw 'Inno Setup 7 is needed; pass the path of ISCC.exe with -InnoSetup.' }
 # The shipped password is the last line of a file outside git. Only its hash enters the package.
 $password = Get-Content -LiteralPath $PasswordFile -Encoding utf8 | Where-Object { $_.Trim() } | Select-Object -Last 1
 if (!$password -or $password.Trim().Length -lt 8) { throw 'The shipped password needs at least 8 characters.' }
@@ -18,20 +20,26 @@ if (!$SkipFrontend) {
 $env:NUGET_PACKAGES = Join-Path $hccRoot '.packages'
 $release = Join-Path $hccRoot ('artifacts\lite-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 $target = Join-Path $release 'HCC'
-foreach ($item in @(@('HccLongPhu.csproj', $target), @('QuanTri\HccQuanTri.csproj', (Join-Path $target 'HeThong')))) {
+$system = Join-Path $target 'HeThong'
+[void](New-Item -ItemType Directory -Path $system -Force)
+foreach ($item in @(@('HccLongPhu.csproj', 'HccLongPhu.exe', $target), @('QuanTri\HccQuanTri.csproj', 'HccQuanTri.exe', $system))) {
     $project = Join-Path $hccRoot $item[0]
     & dotnet restore $project --runtime win-x64 --locked-mode
     if ($LASTEXITCODE -ne 0) { throw 'Restore failed.' }
-    & dotnet publish $project --configuration Release --runtime win-x64 --self-contained true --no-restore --output $item[1]
+    & dotnet publish $project --configuration Release --runtime win-x64 --self-contained true --no-restore -p:PublishSingleFile=true -p:EnableSingleFileAnalyzer=false -p:DebugType=none --output (Join-Path $release 'build')
     if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }
+    # One file per app; the WebView2 loader is the only library that stays outside.
+    Copy-Item -LiteralPath (Join-Path $release "build\$($item[1])") -Destination $item[2]
+    Copy-Item -LiteralPath (Join-Path $release 'build\WebView2Loader.dll') -Destination $system -Force
+    Remove-Item -LiteralPath (Join-Path $release 'build') -Recurse
 }
-Get-ChildItem -LiteralPath $target -Recurse -File | Where-Object { $_.Extension -in '.pdb', '.xml' -or $_.Name -like 'appsettings*.json' -or $_.Name -eq 'cleanup-agent.json' } | Remove-Item
-Copy-Item -LiteralPath (Join-Path $hccRoot 'Lite\appsettings.json'), (Join-Path $hccRoot 'Lite\HUONG-DAN.txt') -Destination $target
-Copy-Item -LiteralPath (Join-Path $frontend 'dist-lite') -Destination (Join-Path $target 'Web') -Recurse
+Copy-Item -LiteralPath (Join-Path $hccRoot 'Lite\appsettings.json'), (Join-Path $hccRoot 'Lite\HUONG-DAN.txt') -Destination $system
+Copy-Item -LiteralPath (Join-Path $frontend 'dist-lite') -Destination (Join-Path $system 'Web') -Recurse
 [ordered]@{ salt = [Convert]::ToBase64String($salt); hash = [Convert]::ToBase64String($hash); iterations = 600000 } |
-    ConvertTo-Json | Set-Content -LiteralPath (Join-Path $target 'HeThong\mat-khau-goc.json') -Encoding utf8NoBOM
+    ConvertTo-Json | Set-Content -LiteralPath (Join-Path $system 'mat-khau-goc.json') -Encoding utf8NoBOM
 Get-ChildItem -LiteralPath $target -Recurse -File | Sort-Object FullName | ForEach-Object {
     '{0}  {1}' -f (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), [IO.Path]::GetRelativePath($target, $_.FullName)
 } | Set-Content -LiteralPath (Join-Path $release 'SHA256SUMS.txt') -Encoding utf8
-Compress-Archive -LiteralPath $target -DestinationPath (Join-Path $release 'HCC-ban-nhe.zip')
+& $InnoSetup /Qp "/DNguon=$target" "/O$release" (Join-Path $hccRoot 'Lite\CaiDat.iss')
+if ($LASTEXITCODE -ne 0) { throw 'Installer build failed.' }
 Write-Output $release

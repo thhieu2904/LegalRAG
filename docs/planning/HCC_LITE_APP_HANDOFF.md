@@ -1,6 +1,6 @@
 # App HCC bản nhẹ: bàn giao cho phiên mới
 
-Cập nhật 23/12/2026. **Phần 1 và 2 đã có code, test và chạy trên laptop. Đã cài lên máy i3 ngày 23/12/2026. Phần 3 chưa làm.** Tài liệu này thay cho mọi kế hoạch và prompt trước đó về MISA.
+Cập nhật 23/12/2026. **Phần 1 và 2 đã có code, test và chạy trên laptop. Đã cài lên máy i3 ngày 23/12/2026. Phần 3 (file cài) đã thử trên laptop, chưa thử trên máy i3.** Tài liệu này thay cho mọi kế hoạch và prompt trước đó về MISA.
 
 ## Làm gì
 
@@ -36,9 +36,9 @@ Mọi thứ chạy trong phạm vi **một máy**. Không có máy chủ riêng,
 
 ```
 D:\HCC\                       (không có ổ D thì C:\HCC; đổi được khi cài)
-├── HccLongPhu.exe            người dân, có biểu tượng Desktop
+├── HccLongPhu.exe            người dân
 ├── HeThong\
-│   └── HccQuanTri.exe        quản trị, không có biểu tượng Desktop
+│   └── HccQuanTri.exe        quản trị; cùng chỗ có Web, cấu hình, bộ gỡ
 └── DuLieu\
     ├── cau-hinh.json
     ├── QR\*.png
@@ -75,7 +75,7 @@ Claude làm ngày 23/12/2026 theo mô tả màn hình người dùng đã đồn
 - `desktop-app/QuanTri/`: app quản trị `HccQuanTri`.
 - `desktop-app/Lite/`: `appsettings.json` và hướng dẫn đi kèm gói. `DataDirectory` là dòng bật dữ liệu trên máy; thiếu dòng này thì app chạy như cũ.
 - `frontend/src/lite/`, `lite.html`, `vite.lite.config.ts`: giao diện bản nhẹ, build bằng `npm run build:lite`. Trang quản trị trên server và bản nhẹ dùng chung `IdleSettingsPage/sections.tsx`; bản nhẹ bỏ cột "Nhóm" vì không hiện ở đâu.
-- `desktop-app/scripts/Package-Lite.ps1`: đóng gói. Gói không có `DuLieu` nên chép đè không mất dữ liệu.
+- `desktop-app/scripts/Package-Lite.ps1`: đóng gói, xem Phần 3.
 
 ### Đã thử trên laptop, không Docker
 
@@ -131,11 +131,17 @@ Lưu ý khi làm:
 
 ## Phần 3: file cài
 
-- Một file `CaiDat-HCC.exe`: chọn chỗ cài, tạo thư mục, lưu đường dẫn, đặt mật khẩu quản trị, tạo biểu tượng cho app người dân, kiểm tra WebView2. Cài đè không đụng `DuLieu`.
-- Mật khẩu khôi phục tạo lúc đóng gói, **không commit vào git**.
-- `HccLongPhu.exe` nằm một mình ở ngoài nên cần publish dạng một tệp, chưa thử với WebView2.
-- Máy dev đã có .NET SDK 10.0.302 (xem Phần 1), chưa có công cụ tạo file cài. **Hỏi người dùng trước khi tải.**
-- App chưa có chữ ký số, Windows có thể cảnh báo khi cài.
+Làm ngày 23/12/2026. `scripts/Package-Lite.ps1` tạo một tệp `CaiDat-HCC.exe` (43,6 MB), kịch bản ở `Lite/CaiDat.iss`, câu chữ ở `Lite/TiengViet.isl`.
+
+- Mỗi app gom thành một tệp exe. Phần phụ, `Web`, cấu hình và bộ gỡ cài đặt nằm trong `HeThong`.
+- Mặc định `D:\HCC`, không có ổ D thì `C:\HCC`. Cài theo tài khoản Windows đang dùng, không cần quyền quản trị.
+- Hỏi mật khẩu quản trị ở lần đầu; để trống thì dùng mật khẩu gốc. Đã có mật khẩu thì không hỏi, và lệnh đặt mật khẩu của bộ cài không ghi đè được mật khẩu đang có.
+- Hai biểu tượng Desktop, bỏ dấu được từng cái. Người dùng yêu cầu cả hai ngày 23/12/2026.
+- Tạo `DuLieu` ở lần đầu. Máy từng có dữ liệu mà mất thư mục thì không tạo thư mục trống, để app quản trị còn cảnh báo.
+- Cài đè: tự đóng app, giữ `DuLieu`, mật khẩu và đăng nhập MISA; dọn được bản chép tay nhiều tệp của ngày 23/12. Từ chối thư mục đang chứa bản hiện tại.
+- Gỡ: giữ `DuLieu` và `%LOCALAPPDATA%\HccLongPhu` (gồm đăng nhập MISA). Khi giao máy cho người khác phải xóa tay thư mục thứ hai.
+- Công cụ: Inno Setup 7.1.1 bung tại `desktop-app/artifacts/inno-setup-7.1.1`, người dùng đã đồng ý tải.
+- Đã thử trên laptop: cài mới, mật khẩu sai, cài đè khi app đang mở, cài đè lên bản chép tay, chặn cài nhầm, mất dữ liệu, gỡ. **Chưa thử trên máy i3** (có 360 Total Security). App chưa có chữ ký số nên Windows có thể cảnh báo.
 
 ## Đã thử thật ngày 23/12/2026
 
@@ -150,7 +156,7 @@ Dùng bản build 07/12/2026 với cấu hình tạm, trên máy dev.
 - RAM riêng của app: tab MISA 194 MB; thêm Cổng DVC 367 MB; thêm Tra cứu hồ sơ 432 MB.
 - RAM đo bằng Edge, so với trang trống: 20 mã QR thêm khoảng 30 MB, 200 mã khoảng 40 MB, một video Full HD 37 MB thêm khoảng 160 đến 190 MB.
 
-**Chưa thử:** RAM khi màn chờ chạy nhiều giờ, một tệp exe đứng riêng.
+**Chưa thử:** RAM khi màn chờ chạy nhiều giờ.
 
 ## Rủi ro đã báo người dùng
 

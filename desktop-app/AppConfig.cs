@@ -71,6 +71,9 @@ internal sealed record LaunchOptions(string ConfigPath, string DataDirectory, bo
     public static LaunchOptions Parse(string[] args)
     {
         var config = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
+        // The installed lite edition keeps everything but this app and its data in HeThong.
+        var installed = Path.Combine(AppContext.BaseDirectory, "HeThong", "appsettings.json");
+        if (!File.Exists(config) && File.Exists(installed)) config = installed;
         var data = DefaultDataDirectory;
         var defaultData = data;
         var qa = args.Contains("--qa");

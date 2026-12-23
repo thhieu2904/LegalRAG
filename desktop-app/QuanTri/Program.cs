@@ -1,12 +1,12 @@
 namespace HccLongPhu;
 
-/// <summary>Defaults fit the installed layout: HeThong\HccQuanTri.exe next to Web\ and DuLieu\.</summary>
+/// <summary>Defaults fit the installed layout: HeThong\HccQuanTri.exe with Web\ beside it and DuLieu\ one level up.</summary>
 internal sealed record AdminOptions(string Web, string Data, string LocalDirectory, int? DebugPort, TimeSpan LockAfter)
 {
     public static AdminOptions Parse(string[] args)
     {
         var home = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, ".."));
-        var options = new AdminOptions(Path.Combine(home, "Web"), Path.Combine(home, "DuLieu"),
+        var options = new AdminOptions(Path.Combine(AppContext.BaseDirectory, "Web"), Path.Combine(home, "DuLieu"),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HccLongPhu"), null, TimeSpan.FromMinutes(10));
         if (args.Length == 0) return options;
         // Tests run against their own folders, never the installed ones.
@@ -28,8 +28,9 @@ internal sealed record AdminOptions(string Web, string Data, string LocalDirecto
 internal static class Program
 {
     [STAThread]
-    private static void Main(string[] args)
+    private static int Main(string[] args)
     {
+        if (args is ["--dat-mat-khau", var file]) return SetFirstPassword(file, AdminOptions.Parse([]).LocalDirectory);
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
@@ -41,7 +42,7 @@ internal static class Program
             if (!first)
             {
                 MessageBox.Show("App quản trị đang mở sẵn.", AdminForm.AppName, MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
+                return 0;
             }
             var store = new LocalStore(new DataFolder(options.Data, options.LocalDirectory), options.LocalDirectory);
             var gate = new AdminGate();
@@ -53,5 +54,19 @@ internal static class Program
         {
             MessageBox.Show("Không mở được app quản trị. Hãy kiểm tra gói cài đặt.", AdminForm.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
+        return 0;
+    }
+
+    /// <summary>For the installer, which passes the password in a private file. Never replaces a password already set.</summary>
+    private static int SetFirstPassword(string file, string localDirectory)
+    {
+        try
+        {
+            var password = new AdminPassword(Path.Combine(AppContext.BaseDirectory, "mat-khau-goc.json"), localDirectory);
+            if (password.HasOwn) return 2;
+            password.Set(File.ReadAllText(file).TrimEnd('\r', '\n'));
+            return 0;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException) { return 1; }
     }
 }

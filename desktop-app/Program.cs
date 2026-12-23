@@ -1,3 +1,5 @@
+using Microsoft.Web.WebView2.Core;
+
 namespace HccLongPhu;
 
 internal static class Program
@@ -30,11 +32,15 @@ internal static class Program
             var config = AppConfig.Load(options.ConfigPath);
             var cleanupOptions = config.DataDirectory is null ? options.CreateCleanupOptions(config) : null;
             LocalServer? server = null;
+            // The uninstaller looks for this name to ask for the app to be closed first.
+            using var running = config.DataDirectory is null ? null : new Mutex(false, @"Local\HccLongPhu.DangChay");
             if (config.DataDirectory is not null)
             {
+                var system = Path.GetDirectoryName(options.ConfigPath)!;
+                if (File.Exists(Path.Combine(system, "WebView2Loader.dll"))) CoreWebView2Environment.SetLoaderDllFolderPath(system);
                 var folder = new DataFolder(Path.Combine(AppContext.BaseDirectory, config.DataDirectory), options.LocalDirectory);
                 server = Task.Run(() => LocalServer.StartAsync(new LocalStore(folder, options.LocalDirectory),
-                    Path.Combine(AppContext.BaseDirectory, "Web"), firstPort: 38080)).GetAwaiter().GetResult();
+                    Path.Combine(system, "Web"), firstPort: 38080)).GetAwaiter().GetResult();
                 config = config.WithLocalServer(server.Origin);
             }
             using var cleanup = cleanupOptions is null ? null : new CleanupAgent(cleanupOptions);

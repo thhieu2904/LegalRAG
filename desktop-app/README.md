@@ -27,7 +27,7 @@ Thêm `AssistantUrl` vào `appsettings.json` thì tab 3 mở địa chỉ đó t
 
 `"DataDirectory": "DuLieu"` trong `appsettings.json` bật máy chủ nhỏ trong app (chỉ nghe localhost). Tab 5, tab 6 và màn chờ lấy nội dung từ thư mục đó, không cần Docker; `ChatUrl` và `AdminApiUrl` trong tệp cấu hình không còn được dùng. Bỏ dòng này thì app chạy như cũ. Sửa nội dung bằng `HeThong\HccQuanTri.exe`.
 
-Đóng gói bản nhẹ (cần Node và .NET SDK trong `PATH`):
+Đóng gói thành một tệp `CaiDat-HCC.exe` (cần Node, .NET SDK trong `PATH`, và Inno Setup 7 tại `artifacts/inno-setup-7.1.1` hoặc truyền `-InnoSetup`):
 
 ```powershell
 .\desktop-app\scripts\Package-Lite.ps1
