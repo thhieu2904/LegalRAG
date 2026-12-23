@@ -1,6 +1,6 @@
 # App HCC bản nhẹ: bàn giao cho phiên mới
 
-Cập nhật 23/12/2026. **Phần 1 và 2 đã có code, test và chạy trên laptop. Chưa cài Phần 2 lên máy i3. Phần 3 chưa làm.** Tài liệu này thay cho mọi kế hoạch và prompt trước đó về MISA.
+Cập nhật 23/12/2026. **Phần 1 và 2 đã có code, test và chạy trên laptop. Đã cài lên máy i3 ngày 23/12/2026. Phần 3 chưa làm.** Tài liệu này thay cho mọi kế hoạch và prompt trước đó về MISA.
 
 ## Làm gì
 
@@ -53,7 +53,6 @@ D:\HCC\                       (không có ổ D thì C:\HCC; đổi được khi
 
 - Quy tắc dọn nằm ở `ProfileWipe` trong `IdlePolicy.cs`; test ở `Tests/AssistantTests.cs`.
 - Đã thử bằng cookie mẫu, không Docker: sau khi dọn và sau khi tắt mở app, cookie và bộ nhớ của MISA còn; cookie của `luatvietnam.vn`, Google và Cổng DVC bị xóa.
-- **Chưa thử:** tài khoản MISA thật qua lượt dọn; màn chờ tự hiện theo đồng hồ (mới gọi thẳng hàm dọn, vì máy dev đang có người dùng).
 - Đã thử trên máy i3 thật ngày 23/12/2026: tab 1 đến 4 chạy, mở đủ 6 tab tốn khoảng 830 MB RAM, đăng nhập MISA thật còn sau khi tắt mở app. App ở `D:\AIPhapLuat\HCC`. Windows không báo có màn hình cảm ứng; máy có 360 Total Security.
 - Đã build bằng .NET SDK 10.0.302 giải nén tại `desktop-app/artifacts/dotnet-sdk-10.0.302` (nạp bằng `env.ps1`, không cài vào Windows). Gói thử cho máy i3: `desktop-app/artifacts/ban-thu-i3-20261223`; gói này chưa có tab 5, tab 6, màn chờ và chưa tự xóa phiên.
 - Bộ nhớ trang (localStorage) của các trang ngoài mở từ tab 3 chưa bị xóa, mới xóa cookie.
@@ -87,9 +86,14 @@ Claude làm ngày 23/12/2026 theo mô tả màn hình người dùng đã đồn
 - Màn chờ hiện từ dữ liệu trên máy. Sau lượt dọn: cookie và bộ nhớ trang mẫu của MISA còn, của Cổng DVC đã xóa.
 - Mất thư mục, tệp cấu hình hỏng, thiếu ảnh QR: xử lý đúng bảng bên dưới.
 
+### Đã thử trên máy i3
+
+- Gói `lite-20261223-143544`, 847 tệp khớp. 6 tab mở được. Màn chờ tự hiện theo đồng hồ; sau đó mở lại app, MISA thật vẫn còn đăng nhập.
+- Bản cũ giữ ở `D:\AIPhapLuat\HCC-cu-20261223`. App quản trị mới mở tới màn hình mật khẩu, `DuLieu` chưa tạo.
+
 ### Chưa thử
 
-- Trên máy i3; quét ảnh QR bằng điện thoại; đăng nhập MISA thật qua lượt dọn; màn chờ tự hiện theo đồng hồ; video gần 100 MB trên app thật; chạy nhiều giờ.
+- App quản trị trên máy i3 (tạo `DuLieu`, lưu, "Mở thư mục QR"); quét ảnh QR bằng điện thoại; chạm để thoát màn chờ; video gần 100 MB trên app thật; chạy nhiều giờ.
 
 ### Màn hình đã chốt
 
@@ -145,7 +149,7 @@ Dùng bản build 07/12/2026 với cấu hình tạm, trên máy dev.
 - RAM riêng của app: tab MISA 194 MB; thêm Cổng DVC 367 MB; thêm Tra cứu hồ sơ 432 MB.
 - RAM đo bằng Edge, so với trang trống: 20 mã QR thêm khoảng 30 MB, 200 mã khoảng 40 MB, một video Full HD 37 MB thêm khoảng 160 đến 190 MB.
 
-**Chưa thử:** giữ đăng nhập qua lượt dọn của màn chờ, chạy trên máy thật, RAM khi màn chờ chạy nhiều giờ, một tệp exe đứng riêng.
+**Chưa thử:** RAM khi màn chờ chạy nhiều giờ, một tệp exe đứng riêng.
 
 ## Rủi ro đã báo người dùng
 
