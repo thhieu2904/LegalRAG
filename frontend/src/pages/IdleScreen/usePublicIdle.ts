@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { idleScreenService, type IdleConfig } from '@/services/idleScreenService';
 
 const CACHE_KEY = 'hcc.idle-screen.config';
-const REFRESH_MS = 5 * 60 * 1000;
+// The lite kiosk reads from this machine, so it can follow the admin app closely.
+const REFRESH_MS = import.meta.env.VITE_LITE ? 5000 : 5 * 60 * 1000;
 
 export function usePublicIdle<T>(read: (signal: AbortSignal) => Promise<T>, initial: () => T | null = () => null) {
   const [data, setData] = useState<T | null>(initial);

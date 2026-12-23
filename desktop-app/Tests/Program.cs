@@ -10,6 +10,12 @@ void Check(bool condition, string name)
     checks++;
     Console.WriteLine($"PASS {name}");
 }
+if (args is ["--local-data"])
+{
+    LocalDataTests.Run(Check);
+    Console.WriteLine($"{checks} local data checks passed.");
+    return;
+}
 if (Environment.GetEnvironmentVariable("HCC_CLEANUP_TEST_GROUP") == "review" && OperatingSystem.IsWindows())
 {
     CleanupReviewTests.Run(Check);
@@ -57,4 +63,5 @@ CleanupConfigTests.Run(Check, config);
 AssistantTests.Run(Check, config);
 IdleTests.Run(Check);
 IdleSourceTests.Run(Check);
+LocalDataTests.Run(Check);
 Console.WriteLine($"{checks} policy checks passed (source tests, not SSO/device proof).");

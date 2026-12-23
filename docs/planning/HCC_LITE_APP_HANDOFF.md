@@ -1,6 +1,6 @@
 # App HCC bản nhẹ: bàn giao cho phiên mới
 
-Cập nhật 23/12/2026. **Phần 1 đã có code và test, chưa commit. Phần 2 và 3 chưa làm.** Tài liệu này thay cho mọi kế hoạch và prompt trước đó về MISA.
+Cập nhật 23/12/2026. **Phần 1 và 2 đã có code, test và chạy trên laptop. Chưa cài Phần 2 lên máy i3. Phần 3 chưa làm.** Tài liệu này thay cho mọi kế hoạch và prompt trước đó về MISA.
 
 ## Làm gì
 
@@ -68,7 +68,28 @@ D:\HCC\                       (không có ổ D thì C:\HCC; đổi được khi
 
 ## Phần 2: dữ liệu và app quản trị
 
-Mô tả màn hình đã được người dùng đồng ý ngày 23/12/2026. Người dùng nghiêng về để Claude tự làm thay vì Codex.
+Claude làm ngày 23/12/2026 theo mô tả màn hình người dùng đã đồng ý.
+
+### Code ở đâu
+
+- `desktop-app/LocalData/`: dữ liệu, máy chủ nhỏ, mật khẩu. Dùng chung cho hai app. Test ở `Tests/LocalDataTests.cs`.
+- `desktop-app/QuanTri/`: app quản trị `HccQuanTri`.
+- `desktop-app/Lite/`: `appsettings.json` và hướng dẫn đi kèm gói. `DataDirectory` là dòng bật dữ liệu trên máy; thiếu dòng này thì app chạy như cũ.
+- `frontend/src/lite/`, `lite.html`, `vite.lite.config.ts`: giao diện bản nhẹ, build bằng `npm run build:lite`. Trang quản trị trên server và bản nhẹ dùng chung `IdleSettingsPage/sections.tsx`; bản nhẹ bỏ cột "Nhóm" vì không hiện ở đâu.
+- `desktop-app/scripts/Package-Lite.ps1`: đóng gói. Gói không có `DuLieu` nên chép đè không mất dữ liệu.
+
+### Đã thử trên laptop, không Docker
+
+- Mật khẩu sai bị chặn; đổi mật khẩu; đặt lại bằng mật khẩu gốc; tự khóa và giữ phần đang sửa; hỏi khi đóng mà chưa lưu.
+- Thêm thủ tục, đổi link (có nhắc in lại), tải ảnh, mở thư mục QR. Ảnh PNG khớp từng ô với mã tạo từ link.
+- Tải video, đặt vào slide, không cho xóa video đang dùng, tua video.
+- App người dân tự cập nhật sau khi Lưu, video đang phát không bị ngắt.
+- Màn chờ hiện từ dữ liệu trên máy. Sau lượt dọn: cookie và bộ nhớ trang mẫu của MISA còn, của Cổng DVC đã xóa.
+- Mất thư mục, tệp cấu hình hỏng, thiếu ảnh QR: xử lý đúng bảng bên dưới.
+
+### Chưa thử
+
+- Trên máy i3; quét ảnh QR bằng điện thoại; đăng nhập MISA thật qua lượt dọn; màn chờ tự hiện theo đồng hồ; video gần 100 MB trên app thật; chạy nhiều giờ.
 
 ### Màn hình đã chốt
 
@@ -76,14 +97,6 @@ Mô tả màn hình đã được người dùng đồng ý ngày 23/12/2026. Ng
 - **Mật khẩu gốc** nằm ở `docs/operations.local/hcc-lite-mat-khau-goc.txt` (gitignore). Gói cài chỉ chứa bản băm. Chưa đổi mật khẩu thì dùng mật khẩu gốc để vào.
 - **3 mục:** "Thủ tục và mã QR", "Video hướng dẫn", "Màn chờ". Nội dung lấy từ trang Màn chờ hiện có.
 - **Ảnh QR** có tên thủ tục in dưới mã. Thủ tục có sẵn chỉ sửa hoặc ẩn, thủ tục tự thêm mới xóa được.
-
-### Kế hoạch làm
-
-1. **Dữ liệu và máy chủ trong app:** đọc, ghi, kiểm tra hợp lệ, chống ghi đè, bản lưu gần nhất, phát video theo đoạn. Có test.
-2. **Frontend bản nhẹ:** build riêng bằng cờ, gọi API theo `location.origin`, tự cập nhật trong vài giây. Bản hiện tại không đổi.
-3. **App người dân:** tab 5, tab 6, màn chờ và lượt dọn chạy từ dữ liệu trên máy. Thử giữ đăng nhập MISA thật qua màn chờ.
-4. **App quản trị:** màn hình mật khẩu, tự khóa, 3 mục, tạo ảnh QR.
-5. **Đóng gói và thử trên máy i3:** thử từng lỗi trong bảng bên dưới.
 
 Lưu ý khi làm:
 
@@ -95,7 +108,7 @@ Lưu ý khi làm:
 
 ### Ràng buộc kỹ thuật
 
-- Mỗi app có máy chủ nhỏ trong tiến trình, chỉ nghe `localhost`: app người dân chỉ đọc, app quản trị đọc và ghi. Cổng dự kiến 38080 và 38081. `AppConfig` hiện bắt `ChatUrl` phải là loopback nên cách này dùng lại được `NavigationPolicy`, `IdleSettingsSource` và phần video.
+- Mỗi app có máy chủ nhỏ trong tiến trình, chỉ nghe `localhost`: app người dân chỉ đọc, app quản trị đọc và ghi. Cổng bắt đầu từ 38080 (người dân) và 38180 (quản trị), bận thì thử cổng kế tiếp. `AppConfig` hiện bắt `ChatUrl` phải là loopback nên cách này dùng lại được `NavigationPolicy`, `IdleSettingsSource` và phần video.
 - API theo `admin-service/src/idle/router.py`; quy tắc theo `idle/models.py` và `idle/database.py` (MP4/WebM tối đa 100 MB, link HTTPS, chống ghi đè theo phiên bản, không xóa video đang dùng).
 - Giao diện quản trị dùng lại trang "Màn chờ" của `frontend/` (`src/pages/IdleSettingsPage`), menu chỉ còn mục đó. Màn hình mật khẩu là của app, không dùng đăng nhập LegalRAG cũ.
 - `ADMIN_SERVICE_URL` trong `frontend/src/services/api/client.ts` cố định lúc build. Bản nhẹ cần gọi theo `location.origin`, bật bằng cờ build, không đổi bản hiện tại.
@@ -146,7 +159,7 @@ Dùng bản build 07/12/2026 với cấu hình tạm, trên máy dev.
 
 ## Trạng thái repo
 
-- Nhánh `feat/desktop-misa-edition`, tạo từ `c99f57e`, chưa có commit riêng.
+- Nhánh `feat/desktop-misa-edition`, tạo từ `c99f57e`, chưa push.
 - `docker-compose.yml` và `prod/old-config/docker-compose.base.yml` có thay đổi từ trước, `CLAUDE.md` chưa được commit. Đều không thuộc việc này, đừng add.
 - Thư mục `ai-misa/` do người dùng thêm: hai bản hướng dẫn sử dụng AI Công vụ, một PDF danh sách tài khoản và ba ảnh. Phiên trước chưa mở các tệp này. **Không commit**, không chép tài khoản vào tài liệu hay code. Lúc ghi, thư mục chưa có trong `.gitignore`.
 

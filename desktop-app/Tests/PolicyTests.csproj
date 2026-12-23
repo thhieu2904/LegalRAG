@@ -6,6 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Compile Include="..\LocalData\*.cs" Link="LocalData\%(Filename).cs" />
     <Compile Include="..\AppConfig.cs" Link="AppConfig.cs" />
     <Compile Include="..\NavigationPolicy.cs" Link="NavigationPolicy.cs" />
     <Compile Include="..\CleanupPathPolicy.cs" Link="CleanupPathPolicy.cs" />

@@ -41,7 +41,8 @@ internal sealed partial class MainForm
         SavedVoiceSettings = ReadVoiceFile();
         // QA uses its own profile and opts in to session resets explicitly.
         if ((options.Qa && !options.QaIdle) || CleanupOptions.ParseApi(Config.AdminApiUrl) is not { } api) return;
-        idleSource = new IdleSettingsSource(api, Path.Combine(options.DataDirectory, "idle-settings.json"));
+        idleSource = new IdleSettingsSource(api, Path.Combine(options.DataDirectory, "idle-settings.json"),
+            pollInterval: Config.DataDirectory is null ? null : TimeSpan.FromSeconds(5));
         idleTimer.Tick += async (_, _) => await IdleTickAsync();
     }
 

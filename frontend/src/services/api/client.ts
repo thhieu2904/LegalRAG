@@ -8,7 +8,10 @@ import { API_TIMEOUT, API_HEADERS } from '@/constants';
 /**
  * Admin Service Base URL
  */
-export const ADMIN_SERVICE_URL = import.meta.env.VITE_ADMIN_SERVICE_URL || 'http://localhost:8001';
+// The lite kiosk build (vite.lite.config.ts) is served by the app that owns its API.
+export const ADMIN_SERVICE_URL = import.meta.env.VITE_LITE
+  ? window.location.origin
+  : import.meta.env.VITE_ADMIN_SERVICE_URL || 'http://localhost:8001';
 
 /**
  * Query Service Base URL (separate from admin service)

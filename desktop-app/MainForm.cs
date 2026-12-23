@@ -8,7 +8,7 @@ namespace HccLongPhu;
 internal sealed partial class MainForm : Form
 {
     public const string AppName = "Trung tâm HCC Long Phú";
-    public static readonly Color Accent = Color.FromArgb(155, 30, 43);
+    public static readonly Color Accent = SoftButton.Accent;
     private static readonly string[] TabNames = ["Văn bản thường gặp", "Cổng Dịch vụ công", "Chat AI", "Tra cứu hồ sơ", "Thủ tục niêm yết", "Video hướng dẫn"];
     private const int ChatTab = 2;
     private const int GuideVideosTab = 5;

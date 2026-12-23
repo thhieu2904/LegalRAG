@@ -41,6 +41,13 @@ internal static class AssistantTests
                 check(rejected, $"Assistant: rejects AssistantUrl '{bad}'");
             }
 
+            var local = previous with { DataDirectory = "DuLieu", AdminApiUrl = null };
+            var served = local.WithLocalServer(new Uri("http://localhost:38080/"));
+            check(served.ChatOrigin.Port == 38080 && served.CleanupApi?.AbsoluteUri == "http://localhost:38080/" && served.PortalUrl == previous.PortalUrl,
+                "Lite: local pages and idle timing come from the app's own server");
+            check(LaunchOptions.Parse([]).LocalDirectory.EndsWith("HccLongPhu") && LaunchOptions.Parse(["--data-dir", Path.GetTempPath()]).LocalDirectory == Path.GetFullPath(Path.GetTempPath()),
+                "Lite: a custom data folder also isolates the lite files");
+
             check(ProfileWipe.KeepsSignIn(ProfileWipe.Assistant), "Wipe: MISA profile keeps its sign-in");
             foreach (var profile in new[] { "portal", "dvc", "internal", "idle" })
                 check(!ProfileWipe.KeepsSignIn(profile), $"Wipe: profile {profile} is cleared completely");

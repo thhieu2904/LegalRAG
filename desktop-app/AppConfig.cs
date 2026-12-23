@@ -6,7 +6,8 @@ namespace HccLongPhu;
 internal sealed record AppConfig(string PortalUrl, string PublicServicesUrl, string ChatUrl,
     string ChatHealthUrl, string DossierLookupUrl,
     [property: JsonConverter(typeof(OptionalUrlConverter))] string? AdminApiUrl = null,
-    string? AssistantUrl = null)
+    string? AssistantUrl = null,
+    string? DataDirectory = null)
 {
     public static AppConfig Load(string path)
     {
@@ -25,8 +26,18 @@ internal sealed record AppConfig(string PortalUrl, string PublicServicesUrl, str
                 (uri.Scheme != "http" && uri.Scheme != "https") || !string.IsNullOrEmpty(uri.UserInfo))
                 throw new InvalidDataException("Địa chỉ Chat AI nội bộ không hợp lệ.");
         }
+        if (config.DataDirectory is not null && string.IsNullOrWhiteSpace(config.DataDirectory))
+            throw new InvalidDataException("Thư mục dữ liệu không hợp lệ.");
         return config;
     }
+
+    /// <summary>Lite edition: posted procedures, videos and the idle screen come from the server inside this app.</summary>
+    public AppConfig WithLocalServer(Uri origin) => this with
+    {
+        ChatUrl = new Uri(origin, "/chat").AbsoluteUri,
+        ChatHealthUrl = new Uri(origin, "/health").AbsoluteUri,
+        AdminApiUrl = origin.AbsoluteUri,
+    };
 
     public string DesktopChatUrl => ChatUrl + (ChatUrl.Contains('?') ? "&" : "?") + "desktop=1";
     public string ChatTabUrl => AssistantUrl ?? DesktopChatUrl;
@@ -52,11 +63,15 @@ internal sealed class OptionalUrlConverter : JsonConverter<string>
 internal sealed record LaunchOptions(string ConfigPath, string DataDirectory, bool Qa, int? DebugPort,
     System.Drawing.Size? QaWindowSize, string? ServerCaptureDirectory, string? SuiteDirectory, string? CleanupQaDirectory = null, bool QaIdle = false)
 {
+    /// <summary>Per-user files of the lite edition. Next to the browser data, or inside a custom one.</summary>
+    public string LocalDirectory => DataDirectory == DefaultDataDirectory ? Path.GetDirectoryName(DataDirectory)! : DataDirectory;
+    private static string DefaultDataDirectory => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HccLongPhu", "BrowserData");
+
     public static LaunchOptions Parse(string[] args)
     {
         var config = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
-        var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "HccLongPhu", "BrowserData");
+        var data = DefaultDataDirectory;
         var defaultData = data;
         var qa = args.Contains("--qa");
         var qaIdle = false;

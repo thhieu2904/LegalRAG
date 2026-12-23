@@ -28,9 +28,18 @@ internal static class Program
             }
             var options = LaunchOptions.Parse(args);
             var config = AppConfig.Load(options.ConfigPath);
-            var cleanupOptions = options.CreateCleanupOptions(config);
+            var cleanupOptions = config.DataDirectory is null ? options.CreateCleanupOptions(config) : null;
+            LocalServer? server = null;
+            if (config.DataDirectory is not null)
+            {
+                var folder = new DataFolder(Path.Combine(AppContext.BaseDirectory, config.DataDirectory), options.LocalDirectory);
+                server = Task.Run(() => LocalServer.StartAsync(new LocalStore(folder, options.LocalDirectory),
+                    Path.Combine(AppContext.BaseDirectory, "Web"), firstPort: 38080)).GetAwaiter().GetResult();
+                config = config.WithLocalServer(server.Origin);
+            }
             using var cleanup = cleanupOptions is null ? null : new CleanupAgent(cleanupOptions);
             Application.Run(new MainForm(config, options, cleanup));
+            if (server is not null) Task.Run(() => server.DisposeAsync().AsTask()).Wait(TimeSpan.FromSeconds(4));
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException
             or System.Text.Json.JsonException)

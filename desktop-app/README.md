@@ -23,6 +23,18 @@ Thêm `AssistantUrl` vào `appsettings.json` thì tab 3 mở địa chỉ đó t
 - Khi hết lượt dùng, hồ sơ này giữ cookie và bộ nhớ của trang để không phải đăng nhập lại. Cookie của các trang khác mở từ tab 3, lịch sử duyệt, lịch sử tải và dữ liệu tự điền bị xóa. Các tab còn lại vẫn xóa toàn bộ.
 - `ChatUrl` vẫn bắt buộc: tab 5, tab 6 và màn chờ lấy địa chỉ từ đó.
 
+### Bản nhẹ: dữ liệu ngay trên máy
+
+`"DataDirectory": "DuLieu"` trong `appsettings.json` bật máy chủ nhỏ trong app (chỉ nghe localhost). Tab 5, tab 6 và màn chờ lấy nội dung từ thư mục đó, không cần Docker; `ChatUrl` và `AdminApiUrl` trong tệp cấu hình không còn được dùng. Bỏ dòng này thì app chạy như cũ. Sửa nội dung bằng `HeThong\HccQuanTri.exe`.
+
+Đóng gói bản nhẹ (cần Node và .NET SDK trong `PATH`):
+
+```powershell
+.\desktop-app\scripts\Package-Lite.ps1
+```
+
+Mật khẩu gốc đọc từ dòng cuối của `docs/operations.local/hcc-lite-mat-khau-goc.txt`; gói chỉ chứa bản băm. Kết quả ở `desktop-app/artifacts/lite-*/`.
+
 ## Build / publish / đóng gói
 
 Trong PowerShell ở repo:

@@ -6,15 +6,16 @@ namespace HccLongPhu;
 /// </summary>
 internal sealed class IdleSettingsSource : IDisposable
 {
-    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(60);
+    private readonly TimeSpan pollInterval;
     private readonly HttpClient http;
     private readonly string cacheFile;
     private readonly CancellationTokenSource stopping = new();
     private volatile IdleSettings current;
     private Task? loop;
 
-    public IdleSettingsSource(Uri api, string cacheFile, HttpMessageHandler? handler = null)
+    public IdleSettingsSource(Uri api, string cacheFile, HttpMessageHandler? handler = null, TimeSpan? pollInterval = null)
     {
+        this.pollInterval = pollInterval ?? TimeSpan.FromSeconds(60);
         this.cacheFile = cacheFile;
         http = new HttpClient(handler ?? CleanupAgent.CreateHttpHandler(), disposeHandler: true)
         {
@@ -31,7 +32,7 @@ internal sealed class IdleSettingsSource : IDisposable
         while (!stopping.IsCancellationRequested)
         {
             await RefreshAsync(stopping.Token);
-            try { await Task.Delay(PollInterval, stopping.Token); }
+            try { await Task.Delay(pollInterval, stopping.Token); }
             catch (OperationCanceledException) { return; }
         }
     });

@@ -6,6 +6,7 @@ namespace HccLongPhu;
 // Native Button semantics/keyboard/accessibility with a custom WinForms paint surface.
 internal sealed class SoftButton : Button
 {
+    public static readonly Color Accent = Color.FromArgb(155, 30, 43);
     private bool hovered;
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int NavigationIcon { get; init; } = -1;
@@ -41,11 +42,11 @@ internal sealed class SoftButton : Button
         var scale = DeviceDpi / 96f;
         var bounds = new RectangleF(1, 1, Width - 3, Height - 3);
         var navigation = NavigationIcon >= 0;
-        var fill = Selected ? MainForm.Accent : hovered ? Color.FromArgb(251, 233, 237) : Color.White;
+        var fill = Selected ? Accent : hovered ? Color.FromArgb(251, 233, 237) : Color.White;
         var ink = !Enabled ? Color.FromArgb(145, 149, 159) : Selected ? Color.White : Color.FromArgb(49, 54, 66);
         using var shape = RoundedShape(bounds, (navigation ? 15 : 9) * scale);
         using var brush = new SolidBrush(fill);
-        using var border = new Pen(Selected ? MainForm.Accent : hovered ? Color.FromArgb(232, 163, 174) : Color.FromArgb(225, 229, 236));
+        using var border = new Pen(Selected ? Accent : hovered ? Color.FromArgb(232, 163, 174) : Color.FromArgb(225, 229, 236));
         g.FillPath(brush, shape);
         g.DrawPath(border, shape);
 
@@ -94,7 +95,7 @@ internal sealed class SoftButton : Button
         }
         if (Focused && ShowFocusCues)
         {
-            using var focus = new Pen(Selected ? Color.White : MainForm.Accent) { DashStyle = DashStyle.Dot };
+            using var focus = new Pen(Selected ? Color.White : Accent) { DashStyle = DashStyle.Dot };
             using var focusShape = RoundedShape(new RectangleF(5, 5, Width - 11, Height - 11), 11 * scale);
             g.DrawPath(focus, focusShape);
         }
