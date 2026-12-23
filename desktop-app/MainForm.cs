@@ -10,6 +10,7 @@ internal sealed partial class MainForm : Form
     public const string AppName = "Trung tâm HCC Long Phú";
     public static readonly Color Accent = Color.FromArgb(155, 30, 43);
     private static readonly string[] TabNames = ["Văn bản thường gặp", "Cổng Dịch vụ công", "Chat AI", "Tra cứu hồ sơ", "Thủ tục niêm yết", "Video hướng dẫn"];
+    private const int ChatTab = 2;
     private const int GuideVideosTab = 5;
     private readonly LaunchOptions options;
     private readonly CleanupAgent? cleanup;
@@ -92,9 +93,9 @@ internal sealed partial class MainForm : Form
 
         back.Click += (_, _) => { if (Current?.View?.CoreWebView2?.CanGoBack == true) Current.View.CoreWebView2.GoBack(); };
         home.Click += async (_, _) => { if (Current is not null) await Current.NavigateAsync(Current.HomeUrl); };
-        refresh.Click += async (_, _) => { if (Current is not null) await Current.RefreshAsync(); if (selected == 2) await CheckHealthAsync(); };
+        refresh.Click += async (_, _) => { if (Current is not null) await Current.RefreshAsync(); if (LocalChatSelected) await CheckHealthAsync(); };
         backendRetry.Click += async (_, _) => await CheckHealthAsync();
-        healthTimer.Tick += async (_, _) => { if (selected == 2) await CheckHealthAsync(); };
+        healthTimer.Tick += async (_, _) => { if (LocalChatSelected) await CheckHealthAsync(); };
         Shown += async (_, _) =>
         {
             cleanup?.Start();
@@ -118,6 +119,8 @@ internal sealed partial class MainForm : Form
         };
     }
 
+    /// <summary>The local Chat AI is on screen. False when AssistantUrl replaces it: there is no local service to check.</summary>
+    private bool LocalChatSelected => selected == ChatTab && Config.AssistantUrl is null;
     private BrowserPane? Current => selected >= 0 ? panes[selected] : null;
     private static Button ToolbarButton(string text)
     {
@@ -149,10 +152,10 @@ internal sealed partial class MainForm : Form
         var created = panes[index] is null;
         if (created)
         {
-            var urls = new[] { Config.PortalUrl, Config.PublicServicesUrl, Config.DesktopChatUrl, Config.DossierLookupUrl,
+            var urls = new[] { Config.PortalUrl, Config.PublicServicesUrl, Config.ChatTabUrl, Config.DossierLookupUrl,
                 new Uri(Config.ChatOrigin, NavigationPolicy.ProcedureBoardPath).AbsoluteUri,
                 new Uri(Config.ChatOrigin, NavigationPolicy.GuideVideosPath).AbsoluteUri };
-            var environmentKeys = new[] { "portal", "dvc", "internal", "dvc", "internal", "internal" };
+            var environmentKeys = new[] { "portal", "dvc", Config.ChatTabProfile, "dvc", "internal", "internal" };
             var pane = new BrowserPane(this, TabNames[index], urls[index], environmentKeys[index]);
             panes[index] = pane;
             content.Controls.Add(pane);
@@ -161,7 +164,7 @@ internal sealed partial class MainForm : Form
         panes[index]!.BringToFront();
         UpdateToolbar();
         RecordQa();
-        if (index == 2) _ = CheckHealthAsync();
+        if (LocalChatSelected) _ = CheckHealthAsync();
         if (created) await panes[index]!.NavigateAsync(panes[index]!.HomeUrl);
     }
 
@@ -184,7 +187,7 @@ internal sealed partial class MainForm : Form
             var environmentOptions = new CoreWebView2EnvironmentOptions();
             if (options.Qa && options.DebugPort.HasValue)
             {
-                var offset = key switch { "portal" => 1, "dvc" => 2, _ => 0 };
+                var offset = key switch { "portal" => 1, "dvc" => 2, ProfileWipe.Assistant => 3, _ => 0 };
                 environmentOptions.AdditionalBrowserArguments = $"--remote-debugging-port={options.DebugPort.Value + offset}";
             }
             // Idle-screen videos start without a touch, with sound when the admin turns it on.
@@ -286,7 +289,7 @@ internal sealed partial class MainForm : Form
         if (IsDisposed || selected < 0) return;
         status.Text = Current?.Status ?? $"Đang mở {TabNames[selected]}…";
         back.Enabled = Current?.View?.CoreWebView2?.CanGoBack == true;
-        var showBackendNotice = !guideFullscreen && selected == 2 && backendChecked && !backendAvailable;
+        var showBackendNotice = !guideFullscreen && LocalChatSelected && backendChecked && !backendAvailable;
         layout.RowStyles[2].Height = showBackendNotice ? 42 * DeviceDpi / 96f : 0;
         backendNotice.Visible = showBackendNotice;
         backendMessage.Text = "Chat AI chưa kết nối. Kiểm tra dịch vụ rồi bấm Thử lại.";

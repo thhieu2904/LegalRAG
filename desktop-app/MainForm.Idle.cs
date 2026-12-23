@@ -153,7 +153,8 @@ internal sealed partial class MainForm
     /// <summary>
     /// Logs out of Cổng DVC and drops forms, scanned CCCD and chat history: clears every
     /// profile in use (cookies, storage, cache) and disposes every tab and popup, so nothing
-    /// stays in memory. Tabs are recreated fresh on demand.
+    /// stays in memory. Tabs are recreated fresh on demand. The assistant profile keeps its
+    /// sign-in, see <see cref="ProfileWipe"/>.
     /// </summary>
     private async Task WipeSessionAsync()
     {
@@ -163,9 +164,7 @@ internal sealed partial class MainForm
         foreach (var pane in panes)
         {
             if (pane?.View?.CoreWebView2 is not { } core || !cleared.Add(pane.EnvironmentKey)) continue;
-            try { await core.Profile.ClearBrowsingDataAsync(); }
-            catch (Exception error) when (error is COMException or InvalidOperationException)
-            { Trace.WriteLine($"Clearing {pane.EnvironmentKey} failed: {error.GetType().Name}"); }
+            await WipeProfileAsync(pane.EnvironmentKey, core);
         }
         for (var i = 0; i < panes.Length; i++)
         {
@@ -184,17 +183,29 @@ internal sealed partial class MainForm
         if (idleSource is null) return Task.CompletedTask;
         if (!firstUseWipes.TryGetValue(environmentKey, out var task))
         {
-            task = ClearQuietlyAsync(core);
+            task = WipeProfileAsync(environmentKey, core);
             firstUseWipes[environmentKey] = task;
         }
         return task;
+    }
 
-        static async Task ClearQuietlyAsync(CoreWebView2 core)
+    private async Task WipeProfileAsync(string environmentKey, CoreWebView2 core)
+    {
+        try
         {
-            try { await core.Profile.ClearBrowsingDataAsync(); }
-            catch (Exception error) when (error is COMException or InvalidOperationException)
-            { Trace.WriteLine($"Startup clear failed: {error.GetType().Name}"); }
+            if (!ProfileWipe.KeepsSignIn(environmentKey))
+            {
+                await core.Profile.ClearBrowsingDataAsync();
+                return;
+            }
+            // Popups from this tab (source documents, Google sign-in) share the profile.
+            foreach (var cookie in await core.CookieManager.GetCookiesAsync(""))
+                if (!ProfileWipe.KeepsCookie(cookie.Domain, Config)) core.CookieManager.DeleteCookie(cookie);
+            await core.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.BrowsingHistory
+                | CoreWebView2BrowsingDataKinds.DownloadHistory | CoreWebView2BrowsingDataKinds.GeneralAutofill);
         }
+        catch (Exception error) when (error is COMException or InvalidOperationException)
+        { Trace.WriteLine($"Clearing {environmentKey} failed: {error.GetType().Name}"); }
     }
 
     private async Task SaveVoiceSettingsAsync()

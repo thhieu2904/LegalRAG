@@ -5,13 +5,15 @@ namespace HccLongPhu;
 
 internal sealed record AppConfig(string PortalUrl, string PublicServicesUrl, string ChatUrl,
     string ChatHealthUrl, string DossierLookupUrl,
-    [property: JsonConverter(typeof(OptionalUrlConverter))] string? AdminApiUrl = null)
+    [property: JsonConverter(typeof(OptionalUrlConverter))] string? AdminApiUrl = null,
+    string? AssistantUrl = null)
 {
     public static AppConfig Load(string path)
     {
         var config = JsonSerializer.Deserialize<AppConfig>(File.ReadAllText(path))
             ?? throw new InvalidDataException("Thiếu cấu hình ứng dụng.");
-        foreach (var url in new[] { config.PortalUrl, config.PublicServicesUrl, config.DossierLookupUrl })
+        // AssistantUrl is optional: without it the chat tab stays on the local Chat AI.
+        foreach (var url in new[] { config.PortalUrl, config.PublicServicesUrl, config.DossierLookupUrl, config.AssistantUrl ?? config.PortalUrl })
         {
             if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != "https" ||
                 uri.IsLoopback || !string.IsNullOrEmpty(uri.UserInfo))
@@ -27,6 +29,8 @@ internal sealed record AppConfig(string PortalUrl, string PublicServicesUrl, str
     }
 
     public string DesktopChatUrl => ChatUrl + (ChatUrl.Contains('?') ? "&" : "?") + "desktop=1";
+    public string ChatTabUrl => AssistantUrl ?? DesktopChatUrl;
+    public string ChatTabProfile => AssistantUrl is null ? "internal" : ProfileWipe.Assistant;
     public Uri ChatOrigin => new(ChatUrl);
     public Uri? CleanupApi => CleanupOptions.ParseApi(AdminApiUrl);
 }

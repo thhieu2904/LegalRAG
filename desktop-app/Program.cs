@@ -32,7 +32,7 @@ internal static class Program
             using var cleanup = cleanupOptions is null ? null : new CleanupAgent(cleanupOptions);
             Application.Run(new MainForm(config, options, cleanup));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException
             or System.Text.Json.JsonException)
         {
             MessageBox.Show("Không đọc được cấu hình ứng dụng. Hãy kiểm tra gói cài đặt hoặc liên hệ người phụ trách.",

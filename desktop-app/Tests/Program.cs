@@ -54,6 +54,7 @@ else
     Console.WriteLine("NOT RUN Cleanup Windows file tests require Windows.");
 CleanupLedgerTests.Run(Check);
 CleanupConfigTests.Run(Check, config);
+AssistantTests.Run(Check, config);
 IdleTests.Run(Check);
 IdleSourceTests.Run(Check);
 Console.WriteLine($"{checks} policy checks passed (source tests, not SSO/device proof).");

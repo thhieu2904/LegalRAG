@@ -10,6 +10,19 @@ Windows x64, Windows 10/11 còn được .NET 10 và Evergreen Runtime hỗ tr�
 
 Nếu cần frontend QA local, chạy `scripts/dev/form-dev.ps1 -Action frontend` từ repo khi 3006 đang trống. Lệnh này chỉ mở Vite với API local đã cấu hình; không chạy Docker. App vẫn mở khi frontend/backend chưa sẵn sàng: thông báo chưa kết nối, nút Thử lại. Health HTTP 200 không chứng minh model RAG sẵn sàng; xem QA.md.
 
+### Tab "Chat AI" mở trang ngoài
+
+Thêm `AssistantUrl` vào `appsettings.json` thì tab 3 mở địa chỉ đó thay cho Chat AI local. Bỏ dòng này thì app chạy như cũ.
+
+```json
+"AssistantUrl": "https://luatvietnammisa.aicongvu.gov.vn/chat"
+```
+
+- Địa chỉ phải là `https`, không phải loopback và không kèm tài khoản. Sai thì app báo không đọc được cấu hình.
+- Tab dùng hồ sơ WebView2 riêng tên `misa`: không kiểm tra `ChatHealthUrl`, không vào được loopback, không được cấp camera và micro.
+- Khi hết lượt dùng, hồ sơ này giữ cookie và bộ nhớ của trang để không phải đăng nhập lại. Cookie của các trang khác mở từ tab 3, lịch sử duyệt, lịch sử tải và dữ liệu tự điền bị xóa. Các tab còn lại vẫn xóa toàn bộ.
+- `ChatUrl` vẫn bắt buộc: tab 5, tab 6 và màn chờ lấy địa chỉ từ đó.
+
 ## Build / publish / đóng gói
 
 Trong PowerShell ở repo:

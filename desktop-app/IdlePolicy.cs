@@ -34,6 +34,27 @@ internal sealed record IdleSettings(bool Enabled, int IdleMinutes, int AskSecond
     }
 }
 
+/// <summary>
+/// What the wipe between citizens removes. Every profile is cleared completely, except the one that
+/// opens AssistantUrl: it keeps the owner's sign-in there and loses other sites' cookies.
+/// </summary>
+internal static class ProfileWipe
+{
+    public const string Assistant = "misa";
+
+    public static bool KeepsSignIn(string profile) => profile == Assistant;
+
+    /// <summary>True for cookies the assistant's own host receives, including ones set on its parent domain.</summary>
+    public static bool KeepsCookie(string cookieDomain, AppConfig config)
+    {
+        if (config.AssistantUrl is null) return false;
+        var host = new Uri(config.AssistantUrl).Host;
+        var domain = cookieDomain.TrimStart('.');
+        return domain.Length > 0 && (host.Equals(domain, StringComparison.OrdinalIgnoreCase)
+            || host.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase));
+    }
+}
+
 internal enum IdleState { Active, Asking, Idle }
 
 internal enum IdleAction { None, Ask, CancelAsk, ShowIdle, ExitIdle }
