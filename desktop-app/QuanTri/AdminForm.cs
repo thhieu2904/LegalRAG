@@ -132,7 +132,7 @@ internal sealed class AdminForm : Form
     private async void ShowContent()
     {
         HidePanels();
-        var folder = store.Location.Find();
+        var folder = store.PrepareFirstUse() ? store.Location.Find() : null;
         if (folder is null) { folderPanel.Visible = true; folderPanel.BringToFront(); return; }
         web.Visible = true;
         web.BringToFront();
@@ -240,7 +240,7 @@ internal sealed class AdminForm : Form
         var card = new TableLayoutPanel { ColumnCount = 1, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, BackColor = Color.White, Padding = new Padding(32, 26, 32, 26) };
         card.Controls.Add(new Label { Text = "Không thấy thư mục dữ liệu", AutoSize = true, Font = new Font("Segoe UI", 18f, FontStyle.Bold), ForeColor = SoftButton.Accent });
         card.Controls.Add(new Label { AutoSize = true, MaximumSize = new Size(620, 0), Font = new Font("Segoe UI", 11f), Margin = new Padding(3, 8, 3, 14),
-            Text = $"App tìm ở: {store.Location.BesideApp}\n\nNếu thư mục DuLieu đã bị chuyển đi, hãy chọn lại. Chỉ tạo mới khi đây là lần đầu dùng máy này." });
+            Text = $"App tìm ở: {store.Location.BesideApp}\n\nThư mục DuLieu chứa thủ tục, mã QR và video. Nếu nó bị chuyển đi, hãy chọn lại chỗ mới. Nếu đã mất hẳn, hãy tạo thư mục mới." });
         var choose = PasswordPanel.Button("Chọn thư mục có sẵn", selected: true);
         var create = PasswordPanel.Button("Tạo thư mục mới", selected: false);
         choose.Click += (_, _) => ChooseFolder();

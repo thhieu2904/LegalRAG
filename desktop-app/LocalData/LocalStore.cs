@@ -19,6 +19,8 @@ internal sealed class DataFolder(string besideApp, string localDirectory)
         return Directory.Exists(BesideApp) ? BesideApp : null;
     }
 
+    public bool HasChoice => File.Exists(ChoiceFile);
+
     public void Choose(string folder)
     {
         Directory.CreateDirectory(localDirectory);
@@ -56,6 +58,18 @@ internal sealed class LocalStore(DataFolder location, string localDirectory)
     private string? remembered;
 
     public DataFolder Location { get; } = location;
+
+    /// <summary>
+    /// Creates the data folder on a machine that never had one. A folder that was saved to or
+    /// chosen before is missing for another reason, so it is never replaced by an empty one here.
+    /// </summary>
+    public bool PrepareFirstUse()
+    {
+        if (Location.Find() is not null) return true;
+        if (Location.HasChoice || File.Exists(MemoryFile)) return false;
+        try { Directory.CreateDirectory(Location.BesideApp); return true; }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return false; }
+    }
 
     public StoreSnapshot Read()
     {

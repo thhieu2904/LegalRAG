@@ -136,6 +136,9 @@ internal static class LocalDataTests
 
         var moved = Path.Combine(root, "Chỗ khác");
         Directory.Move(data, moved);
+        check(!store.PrepareFirstUse() && store.Location.Find() is null, "Damage: a lost folder is never replaced by an empty one");
+        var fresh = Open(Path.Combine(root, "fresh"), create: false);
+        check(fresh.Read().Health == StoreHealth.MissingFolder && fresh.PrepareFirstUse() && fresh.Read().Health == StoreHealth.New, "First use: the data folder is created without asking");
         check(store.Read() is { Health: StoreHealth.MissingFolder, State.Config.IdleMinutes: 9 } && store.PublicConfig().Config.Procedures!.Count == 1, "Damage: a lost folder keeps the remembered procedures");
         check(StatusOf(() => store.SaveConfig(1, LocalRules.Default)) == 503 && !Directory.Exists(data), "Damage: a lost folder is never created silently");
         store.Location.Choose(moved);

@@ -53,13 +53,23 @@ export default function AdminApp() {
     }
   };
 
-  // Once, after the first load: show damage and draw images someone deleted.
+  // Once, after the first load: prepare a new folder, show damage and draw images someone deleted.
   const loaded = config !== null;
   const startup = useRef(false);
   useEffect(() => {
     if (!loaded || startup.current) return;
     startup.current = true;
-    void liteAdminService.health().then(setHealth, () => undefined);
+    void liteAdminService.health().then(async (state) => {
+      setHealth(state);
+      if (state !== 'New' || version > 0) return;
+      // First use: save the built-in list so that its QR images are ready.
+      const first = await save();
+      if (!first?.procedures) return;
+      saved.current = first.procedures;
+      setHealth('Ok');
+      await refreshQr(first.procedures);
+      setMessage({ text: 'Đã tạo sẵn thư mục dữ liệu và ảnh QR cho các thủ tục.', error: false });
+    }).catch(() => undefined);
     if (version > 0) {
       saved.current = procedures;
       void refreshQr(procedures);

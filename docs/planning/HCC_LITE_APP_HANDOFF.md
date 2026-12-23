@@ -123,6 +123,7 @@ Lưu ý khi làm:
 
 | Lỗi dữ liệu | Xử lý |
 |---|---|
+| Máy mới, chưa từng có dữ liệu | App quản trị tự tạo `DuLieu` và ảnh QR, không hỏi (người dùng góp ý 23/12/2026; bản trên máy i3 chưa có phần này) |
 | Thư mục bị dời | Tìm cạnh app. Không thấy thì app quản trị cho chọn lại; không tự tạo thư mục trống |
 | Tệp cấu hình hỏng | Dùng bản lưu gần nhất |
 | Thiếu một video | Bỏ qua slide đó |

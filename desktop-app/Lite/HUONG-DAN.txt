@@ -3,7 +3,8 @@ TRUNG TÂM HCC LONG PHÚ - BẢN NHẸ
 CÀI LẦN ĐẦU
 1. Bấm chuột phải vào tệp zip, chọn Properties. Nếu có ô Unblock thì đánh dấu, rồi bấm OK.
 2. Giải nén, chép thư mục HCC vào ổ D.
-3. Mở HCC\HeThong\HccQuanTri.exe, nhập mật khẩu gốc, chọn "Tạo thư mục mới".
+3. Mở HCC\HeThong\HccQuanTri.exe, nhập mật khẩu gốc. App tự tạo thư mục
+   DuLieu và ảnh QR.
 4. Nên đổi mật khẩu ở nút "Đổi mật khẩu". Quên thì đặt lại bằng mật khẩu gốc.
 5. Mở HCC\HccLongPhu.exe, vào tab Chat AI và đăng nhập MISA một lần.
    Windows có thể cảnh báo vì app chưa có chữ ký số: chọn More info, rồi Run anyway.
