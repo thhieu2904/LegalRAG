@@ -33,7 +33,7 @@ Thêm `AssistantUrl` vào `appsettings.json` thì tab 3 mở địa chỉ đó t
 .\desktop-app\scripts\Package-Lite.ps1
 ```
 
-Mật khẩu gốc đọc từ dòng cuối của `docs/operations.local/hcc-lite-mat-khau-goc.txt`; gói chỉ chứa bản băm. Kết quả ở `desktop-app/artifacts/lite-*/`.
+Mật khẩu gốc đọc từ dòng cuối của `docs/operations.local/hcc-lite-mat-khau-goc.txt`; gói chỉ chứa bản băm. Kết quả ở `desktop-app/artifacts/lite-*/`. Hướng dẫn đầy đủ: [docs/hcc-lite/DONG_GOI.md](../docs/hcc-lite/DONG_GOI.md).
 
 ## Build / publish / đóng gói
 

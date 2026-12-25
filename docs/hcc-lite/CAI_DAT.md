@@ -1,13 +1,13 @@
 # App HCC bản nhẹ: cài đặt, kiểm tra, bàn giao
 
-Cập nhật 23/12/2026. Chi tiết kỹ thuật: [HCC_LITE_APP_HANDOFF.md](HCC_LITE_APP_HANDOFF.md).
+Cập nhật 25/12/2026. Cách tạo bộ cài: [DONG_GOI.md](DONG_GOI.md). Chi tiết kỹ thuật: [HANDOFF.md](HANDOFF.md).
 
 ## Đang có gì
 
-- File cài: `CaiDat-HCC.exe`, 43,6 MB.
-  - Trên laptop: `desktop-app/artifacts/lite-20261223-155536/` (không nằm trong git).
-  - Trên máy i3: `D:\AIPhapLuat\CaiDat-HCC.exe`.
-- Máy i3 đã cài vào `D:\AIPhapLuat\HCC`, có hai biểu tượng trên màn hình chính.
+- File cài: `CaiDat-HCC.exe`, 43,6 MB. Bản mới nhất: `2026.12.25.1022`.
+  - Trên laptop: ngay thư mục gốc dự án, `CaiDat-HCC.exe` (không nằm trong git). Lần build sau, bộ cài mới vẫn ra trong `desktop-app/artifacts/lite-<ngày-giờ>/`.
+  - Trên máy i3: `D:\AIPhapLuat\CaiDat-HCC.exe`, vẫn là bản cũ 1.0.0.
+- Máy i3 đã cài bản 1.0.0 vào `D:\AIPhapLuat\HCC`, có hai biểu tượng trên màn hình chính.
 - Mật khẩu gốc: `docs/operations.local/hcc-lite-mat-khau-goc.txt` trên laptop. Không ghi mật khẩu vào file này.
 
 | Trong thư mục cài | Là gì |

@@ -1,8 +1,8 @@
 # App HCC bản nhẹ: bàn giao cho phiên mới
 
-Cập nhật 23/12/2026. **Phần 1 và 2 đã có code, test và chạy trên laptop. Đã cài lên máy i3 ngày 23/12/2026. Phần 3 (file cài) đã cài lên máy i3 cùng ngày.** Tài liệu này thay cho mọi kế hoạch và prompt trước đó về MISA.
+Cập nhật 25/12/2026. **Phần 1 và 2 đã có code, test và chạy trên laptop. Đã cài lên máy i3 ngày 23/12/2026. Phần 3 (file cài) đã cài lên máy i3 cùng ngày.** Tài liệu này thay cho mọi kế hoạch và prompt trước đó về MISA.
 
-Cách cài, danh sách còn phải thử và việc khi bàn giao: [HCC_LITE_CAI_DAT.md](HCC_LITE_CAI_DAT.md).
+Cách cài, danh sách còn phải thử và việc khi bàn giao: [CAI_DAT.md](CAI_DAT.md). Cách tạo bộ cài: [DONG_GOI.md](DONG_GOI.md).
 
 ## Làm gì
 
@@ -133,7 +133,7 @@ Lưu ý khi làm:
 
 ## Phần 3: file cài
 
-Làm ngày 23/12/2026. `scripts/Package-Lite.ps1` tạo một tệp `CaiDat-HCC.exe` (43,6 MB), kịch bản ở `Lite/CaiDat.iss`, câu chữ ở `Lite/TiengViet.isl`.
+Làm ngày 23/12/2026. `scripts/Package-Lite.ps1` tạo một tệp `CaiDat-HCC.exe` (43,6 MB), kịch bản ở `Lite/CaiDat.iss`, câu chữ ở `Lite/TiengViet.isl`. Từ 25/12/2026 script tự chạy test trước và tự đặt số phiên bản theo giờ build.
 
 - Mỗi app gom thành một tệp exe. Phần phụ, `Web`, cấu hình và bộ gỡ cài đặt nằm trong `HeThong`.
 - Mặc định `D:\HCC`, không có ổ D thì `C:\HCC`. Cài theo tài khoản Windows đang dùng, không cần quyền quản trị.

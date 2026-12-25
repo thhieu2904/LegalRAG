@@ -9,7 +9,7 @@
 
 ## Đọc trước khi làm
 
-- App Windows: `docs/planning/HCC_DESKTOP_APP_HANDOFF.md` và `desktop-app/README.md`.
+- App Windows: `docs/planning/HCC_DESKTOP_APP_HANDOFF.md` và `desktop-app/README.md`. Bản nhẹ không Docker: `docs/hcc-lite/README.md`.
 - Server: `docs/operations.local/SERVER_CONNECTION.md`. Thư mục này bị gitignore, chỉ có trên máy phát triển; worktree và clone mới không có.
 - Xem văn bản tham khảo PDF trong app: `docs/operations.local/HCC_REFERENCE_PDF_HANDOFF.md`.
 
