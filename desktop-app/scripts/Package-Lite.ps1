@@ -13,12 +13,26 @@ if (!$password -or $password.Trim().Length -lt 8) { throw 'The shipped password 
 $salt = [Security.Cryptography.RandomNumberGenerator]::GetBytes(16)
 $hash = [Security.Cryptography.Rfc2898DeriveBytes]::Pbkdf2($password.Trim().Normalize(), $salt, 600000, [Security.Cryptography.HashAlgorithmName]::SHA256, 32)
 
+$env:NUGET_PACKAGES = Join-Path $hccRoot '.packages'
+$built = Get-Date
+# The build time is the version, so two installers never share one. Each part must stay below 65536.
+$version = '{0}.{1}.{2}.{3}' -f $built.Year, $built.Month, $built.Day, ($built.Hour * 100 + $built.Minute)
+
+# A failing test stops here, before anything is packaged. The cleanup tests refuse to work under
+# the Windows user folder, so they get a temporary folder of their own.
+$windowsTemp = $env:TEMP, $env:TMP
+$env:TEMP = $env:TMP = Join-Path $hccRoot 'artifacts\tmp-policy-tests'
+[void](New-Item -ItemType Directory -Path $env:TEMP -Force)
+try {
+    & dotnet run --project (Join-Path $hccRoot 'Tests\PolicyTests.csproj') --configuration Release
+    if ($LASTEXITCODE -ne 0) { throw 'Tests failed; nothing was packaged.' }
+} finally { $env:TEMP, $env:TMP = $windowsTemp }
+
 if (!$SkipFrontend) {
     Push-Location -LiteralPath $frontend
     try { & npm run build:lite; if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed.' } } finally { Pop-Location }
 }
-$env:NUGET_PACKAGES = Join-Path $hccRoot '.packages'
-$release = Join-Path $hccRoot ('artifacts\lite-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+$release = Join-Path $hccRoot ('artifacts\lite-' + $built.ToString('yyyyMMdd-HHmmss'))
 $target = Join-Path $release 'HCC'
 $system = Join-Path $target 'HeThong'
 [void](New-Item -ItemType Directory -Path $system -Force)
@@ -26,7 +40,7 @@ foreach ($item in @(@('HccLongPhu.csproj', 'HccLongPhu.exe', $target), @('QuanTr
     $project = Join-Path $hccRoot $item[0]
     & dotnet restore $project --runtime win-x64 --locked-mode
     if ($LASTEXITCODE -ne 0) { throw 'Restore failed.' }
-    & dotnet publish $project --configuration Release --runtime win-x64 --self-contained true --no-restore -p:PublishSingleFile=true -p:EnableSingleFileAnalyzer=false -p:DebugType=none --output (Join-Path $release 'build')
+    & dotnet publish $project --configuration Release --runtime win-x64 --self-contained true --no-restore -p:PublishSingleFile=true -p:EnableSingleFileAnalyzer=false -p:DebugType=none "-p:Version=$version" --output (Join-Path $release 'build')
     if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }
     # One file per app; the WebView2 loader is the only library that stays outside.
     Copy-Item -LiteralPath (Join-Path $release "build\$($item[1])") -Destination $item[2]
@@ -40,6 +54,6 @@ Copy-Item -LiteralPath (Join-Path $frontend 'dist-lite') -Destination (Join-Path
 Get-ChildItem -LiteralPath $target -Recurse -File | Sort-Object FullName | ForEach-Object {
     '{0}  {1}' -f (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), [IO.Path]::GetRelativePath($target, $_.FullName)
 } | Set-Content -LiteralPath (Join-Path $release 'SHA256SUMS.txt') -Encoding utf8
-& $InnoSetup /Qp "/DNguon=$target" "/O$release" (Join-Path $hccRoot 'Lite\CaiDat.iss')
+& $InnoSetup /Qp "/DNguon=$target" "/DPhienBan=$version" "/O$release" (Join-Path $hccRoot 'Lite\CaiDat.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Installer build failed.' }
-Write-Output $release
+Write-Output "Version $version" $release

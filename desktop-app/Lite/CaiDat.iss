@@ -1,13 +1,13 @@
-﻿; Installer of the lite edition. Built by scripts\Package-Lite.ps1, which passes Nguon (the files to install).
+﻿; Installer of the lite edition. Built by scripts\Package-Lite.ps1, which passes Nguon (the files to install) and PhienBan (the version).
 #define Ten "Trung tâm HCC Long Phú"
 #define TenQuanTri "Quản trị HCC Long Phú"
 
 [Setup]
 AppId={{6E0B7C52-3B0E-4B52-9C53-7A1D0C5B2F11}
 AppName={#Ten}
-AppVersion=1.0.0
+AppVersion={#PhienBan}
 AppPublisher=Trung tâm HCC Long Phú
-VersionInfoVersion=1.0.0
+VersionInfoVersion={#PhienBan}
 ; The password and the MISA sign-in belong to one Windows account, so no administrator rights.
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible

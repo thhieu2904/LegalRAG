@@ -52,7 +52,8 @@ internal sealed class AdminForm : Form
         password = new AdminPassword(Path.Combine(AppContext.BaseDirectory, "mat-khau-goc.json"), options.LocalDirectory);
         gate.OpenFolder = OpenInExplorer;
 
-        Text = AppName;
+        // Staff read this out when asking for help; Package-Lite.ps1 sets it.
+        Text = $"{AppName} - bản {Assembly.GetExecutingAssembly().GetName().Version}";
         Font = new Font("Segoe UI", 10.5f);
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new SizeF(96, 96);
